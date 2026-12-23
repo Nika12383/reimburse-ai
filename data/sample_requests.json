@@ -1,0 +1,35 @@
+[
+  {
+    "request_id": "REQ-001",
+    "claimant_name": "Alex Smith",
+    "amount": 87.40,
+    "currency": "CAD",
+    "expense_date": "2026-12-10",
+    "submission_date": "2026-12-12",
+    "category": "food",
+    "purpose": "Pizza for a club workshop",
+    "receipt_type": "itemized"
+  },
+  {
+    "request_id": "REQ-002",
+    "claimant_name": "Jamie Lee",
+    "amount": 45.00,
+    "currency": "CAD",
+    "expense_date": "2026-12-11",
+    "submission_date": "2026-12-12",
+    "category": "supplies",
+    "purpose": "Materials for a club event",
+    "receipt_type": "card_slip"
+  },
+  {
+    "request_id": "REQ-003",
+    "claimant_name": "Sam Chen",
+    "amount": 250.00,
+    "currency": "CAD",
+    "expense_date": "2026-12-10",
+    "submission_date": "2026-12-12",
+    "category": "transportation",
+    "purpose": "Transportation to a conference",
+    "receipt_type": "itemized"
+  }
+]
