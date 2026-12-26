@@ -28,6 +28,7 @@ def review_request(request):
     judgment_issues = []
 
     # R01: Required information
+
     for field in REQUIRED_FIELDS:
         value = request.get(field)
 
@@ -46,6 +47,7 @@ def review_request(request):
             })
 
     # R02: Itemized receipt
+
     if request.get("receipt_type") != "itemized":
         missing_information.append({
             "rule_id": "R02",
@@ -53,6 +55,7 @@ def review_request(request):
         })
 
     # R03: Eligible categories
+
     category = request.get("category")
 
     if category and category not in ELIGIBLE_CATEGORIES:
@@ -62,6 +65,7 @@ def review_request(request):
         })
 
     # R04: Spending limit
+
     amount = request.get("amount")
     currency = request.get("currency")
 
@@ -75,6 +79,7 @@ def review_request(request):
                 "rule_id": "R01",
                 "message": "Invalid expense amount."
             })
+
         elif currency == "CAD" and amount > SPENDING_LIMIT:
             judgment_issues.append({
                 "rule_id": "R04",
@@ -88,6 +93,7 @@ def review_request(request):
         })
 
     # R05: Submission deadline
+
     expense_date = request.get("expense_date")
     submission_date = request.get("submission_date")
 
@@ -103,6 +109,7 @@ def review_request(request):
                     "rule_id": "R05",
                     "message": "Submission predates the expense."
                 })
+
             elif days > SUBMISSION_DEADLINE:
                 judgment_issues.append({
                     "rule_id": "R05",
@@ -115,11 +122,14 @@ def review_request(request):
                 "message": "Invalid date format."
             })
 
-    # Determine status using rule precedence
+    # Determine status using rule precedence.
+
     if missing_information:
         status = "Needs information or documents"
+
     elif judgment_issues:
         status = "Needs human judgment"
+
     else:
         status = "Ready for human review"
 
@@ -128,3 +138,94 @@ def review_request(request):
         "status": status,
         "issues": missing_information + judgment_issues
     }
+
+
+def review_request_with_receipt(request, receipt):
+    checked_request = request.copy()
+
+    document_type = (
+        receipt.get("document_type")
+        if receipt is not None
+        else None
+    )
+
+    # Determine receipt type from the uploaded document,
+    # rather than the claimant's description.
+
+    receipt_types = {
+        "itemized_receipt": "itemized",
+        "card_slip": "card_slip",
+        "bank_statement": "other",
+        "invoice": "other",
+        "other": "other"
+    }
+
+    checked_request["receipt_type"] = receipt_types.get(
+        document_type
+    )
+
+    # Apply existing reimbursement policies.
+
+    result = review_request(checked_request)
+
+    if receipt is None:
+        return result
+
+    discrepancy_issues = []
+
+    # R06: Cross-validation of claim and supporting document.
+
+    if document_type not in (
+        "itemized_receipt",
+        "card_slip",
+        "invoice"
+    ):
+        discrepancy_issues.append({
+            "rule_id": "R06",
+            "message": (
+                "The supporting document requires human verification."
+            )
+        })
+
+    else:
+        comparisons = [
+            ("amount", "total", "Expense amount"),
+            ("currency", "currency", "Currency"),
+            ("expense_date", "date", "Expense date")
+        ]
+
+        for claim_field, receipt_field, label in comparisons:
+            claim_value = request.get(claim_field)
+            receipt_value = receipt.get(receipt_field)
+
+            if claim_value is None:
+                continue
+
+            if receipt_value is None:
+                discrepancy_issues.append({
+                    "rule_id": "R06",
+                    "message": (
+                        f"{label} could not be verified "
+                        "from the supporting document."
+                    )
+                })
+
+            elif claim_value != receipt_value:
+                discrepancy_issues.append({
+                    "rule_id": "R06",
+                    "message": (
+                        f"{label} mismatch: "
+                        f"claim states {claim_value}, "
+                        f"document states {receipt_value}."
+                    )
+                })
+
+    result["issues"].extend(discrepancy_issues)
+
+    if (
+        discrepancy_issues
+        and result["status"] == "Ready for human review"
+    ):
+        result["status"] = "Needs human judgment"
+
+    return result
