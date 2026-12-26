@@ -164,6 +164,14 @@ def review_request_with_receipt(request, receipt):
         document_type
     )
 
+    # An itemized receipt must contain purchased items.
+
+    if (
+        document_type == "itemized_receipt"
+        and not receipt.get("items")
+    ):
+        checked_request["receipt_type"] = "other"
+
     # Apply existing reimbursement policies.
 
     result = review_request(checked_request)
