@@ -87,7 +87,9 @@ def extract_request(text):
     return request.model_dump()
 
 
-def review_text(text, image_path=None):
+# Return extracted claim, extracted receipt, and review result.
+
+def review_text_details(text, image_path=None):
     try:
         request = extract_request(text)
 
@@ -97,7 +99,7 @@ def review_text(text, image_path=None):
         ConnectionError,
         httpx.RequestError
     ) as error:
-        return {
+        result = {
             "request_id": None,
             "status": "Needs human judgment",
             "issues": [
@@ -110,6 +112,8 @@ def review_text(text, image_path=None):
             ],
             "error_type": type(error).__name__
         }
+
+        return None, None, result
 
     receipt = None
 
@@ -139,11 +143,24 @@ def review_text(text, image_path=None):
 
             result["receipt_error_type"] = type(error).__name__
 
-            return result
+            return request, None, result
 
     # Apply policy rules and cross-validate information.
 
-    return review_request_with_receipt(request, receipt)
+    result = review_request_with_receipt(request, receipt)
+
+    return request, receipt, result
+
+
+# Preserve compatibility with the original workflow.
+
+def review_text(text, image_path=None):
+    request, receipt, result = review_text_details(
+        text,
+        image_path
+    )
+
+    return result
 
 
 if __name__ == "__main__":
