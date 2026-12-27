@@ -1,0 +1,614 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<a href="/dashboard">Back to dashboard</a>
+
+<h1>{{ club.name }}</h1>
+
+<p>Treasurer dashboard</p>
+
+<style>
+    .statistics {
+        display: grid;
+        grid-template-columns: repeat(
+            auto-fit, minmax(130px, 1fr)
+        );
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .stat-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 20px;
+    }
+
+    .stat-number {
+        font-size: 30px;
+        font-weight: bold;
+        margin: 8px 0;
+    }
+
+    .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(
+            auto-fit, minmax(220px, 1fr)
+        );
+        gap: 15px;
+    }
+
+    .detail-panel {
+        background: #f8fafc;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+    }
+
+    .warning-panel {
+        background: #fff7ed;
+        color: #9a3412;
+        padding: 15px;
+        border-radius: 8px;
+        margin: 15px 0;
+    }
+
+    .success-panel {
+        background: #f0fdf4;
+        color: #166534;
+        padding: 15px;
+        border-radius: 8px;
+        margin: 15px 0;
+    }
+
+    .receipt-image {
+        max-width: 100%;
+        max-height: 450px;
+        object-fit: contain;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+    }
+
+    .followup-draft {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        background: #f8fafc;
+        padding: 15px;
+        border-radius: 8px;
+        font-family: inherit;
+    }
+
+    .decision-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .approve-button {
+        background: #15803d;
+        color: white;
+    }
+
+    .reject-button {
+        background: #b91c1c;
+        color: white;
+    }
+
+    .status-label {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        background: #e2e8f0;
+        font-size: 14px;
+    }
+
+    .status-approved {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-rejected {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .status-pending_review {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .status-needs_information {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    details {
+        margin: 15px 0;
+    }
+
+    summary {
+        cursor: pointer;
+        font-weight: bold;
+        margin-bottom: 12px;
+    }
+</style>
+
+
+<!-- Dashboard statistics -->
+
+<div class="statistics">
+
+    <div class="stat-card">
+
+        Total claims
+
+        <div class="stat-number">
+            {{ statistics.total }}
+        </div>
+
+    </div>
+
+    <div class="stat-card">
+
+        Pending review
+
+        <div class="stat-number">
+            {{ statistics.pending_review }}
+        </div>
+
+    </div>
+
+    <div class="stat-card">
+
+        Needs information
+
+        <div class="stat-number">
+            {{ statistics.needs_information }}
+        </div>
+
+    </div>
+
+    <div class="stat-card">
+
+        Approved
+
+        <div class="stat-number">
+            {{ statistics.approved }}
+        </div>
+
+    </div>
+
+    <div class="stat-card">
+
+        Rejected
+
+        <div class="stat-number">
+            {{ statistics.rejected }}
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Reimbursement claims -->
+
+<h2>Reimbursement claims</h2>
+
+{% for claim in claims %}
+
+<div class="card">
+
+    <h2>Claim #{{ claim.id }}</h2>
+
+    <span class="status-label status-{{ claim.status }}">
+        {{ claim.status | replace("_", " ") | title }}
+    </span>
+
+    <p>
+        <strong>Claimant:</strong>
+        {{ claim.member_name }}
+    </p>
+
+    <p>
+        <strong>Submitted (UTC):</strong>
+        {{ claim.submitted_at }}
+    </p>
+
+    <h3>Original claim</h3>
+
+    <p>{{ claim.description }}</p>
+
+
+    <!-- AI-extracted claim information -->
+
+    {% if claim.extracted_request %}
+
+    {% set extracted = claim.extracted_request %}
+
+    <details open>
+
+        <summary>Extracted claim information</summary>
+
+        <div class="detail-panel">
+
+            <p>
+                <strong>Amount:</strong>
+
+                {% if extracted.get("amount") is not none %}
+
+                    {{ "%.2f" | format(extracted.get("amount")) }}
+
+                    {{ extracted.get("currency") or "" }}
+
+                {% else %}
+
+                    Not available
+
+                {% endif %}
+            </p>
+
+            <p>
+                <strong>Expense date:</strong>
+                {{ extracted.get("expense_date")
+                   or "Not available" }}
+            </p>
+
+            <p>
+                <strong>Submission date:</strong>
+                {{ extracted.get("submission_date")
+                   or "Not available" }}
+            </p>
+
+            <p>
+                <strong>Category:</strong>
+                {{ extracted.get("category")
+                   or "Not available" }}
+            </p>
+
+            <p>
+                <strong>Purpose:</strong>
+                {{ extracted.get("purpose")
+                   or "Not available" }}
+            </p>
+
+        </div>
+
+    </details>
+
+    {% endif %}
+
+
+    <!-- Supporting documents -->
+
+    <details>
+
+        <summary>Supporting documents</summary>
+
+        {% for document in claim.documents %}
+
+        <div class="detail-grid">
+
+            <div class="detail-panel">
+
+                <h4>Original document</h4>
+
+                <a href="/clubs/{{ club.id }}/documents/{{ document.id }}"
+                   target="_blank"
+                   rel="noopener">
+
+                    <img
+                        class="receipt-image"
+                        src="/clubs/{{ club.id }}/documents/{{ document.id }}"
+                        alt="Supporting document for claim {{ claim.id }}"
+                        loading="lazy">
+
+                </a>
+
+                <p>Click the image to enlarge.</p>
+
+            </div>
+
+            <div class="detail-panel">
+
+                <h4>Extracted document information</h4>
+
+                {% if document.extracted_data %}
+
+                    {% set receipt = document.extracted_data %}
+
+                    <p>
+                        <strong>Document type:</strong>
+                        {{ document.document_type
+                           or "Not available" }}
+                    </p>
+
+                    <p>
+                        <strong>Merchant:</strong>
+                        {{ receipt.get("merchant")
+                           or "Not available" }}
+                    </p>
+
+                    <p>
+                        <strong>Date:</strong>
+                        {{ receipt.get("date")
+                           or "Not available" }}
+                    </p>
+
+                    <p>
+                        <strong>Subtotal:</strong>
+
+                        {% if receipt.get("subtotal") is not none %}
+
+                            {{ "%.2f" | format(receipt.get("subtotal")) }}
+
+                        {% else %}
+
+                            Not available
+
+                        {% endif %}
+                    </p>
+
+                    <p>
+                        <strong>Tax:</strong>
+
+                        {% if receipt.get("tax") is not none %}
+
+                            {{ "%.2f" | format(receipt.get("tax")) }}
+
+                        {% else %}
+
+                            Not available
+
+                        {% endif %}
+                    </p>
+
+                    <p>
+                        <strong>Total:</strong>
+
+                        {% if receipt.get("total") is not none %}
+
+                            {{ "%.2f" | format(receipt.get("total")) }}
+
+                            {{ receipt.get("currency") or "" }}
+
+                        {% else %}
+
+                            Not available
+
+                        {% endif %}
+                    </p>
+
+
+                    <!-- Purchased items -->
+
+                    {% if receipt.get("items") %}
+
+                    <h4>Purchased items</h4>
+
+                    <ul>
+
+                        {% for item in receipt["items"] %}
+
+                        <li>
+
+                            {{ item.get("description")
+                               or "Unknown item" }}
+
+                            {% if item.get("quantity") is not none %}
+
+                                (Quantity: {{ item.get("quantity") }})
+
+                            {% endif %}
+
+                            —
+
+                            {% if item.get("amount") is not none %}
+
+                                {{ "%.2f" | format(item.get("amount")) }}
+
+                            {% else %}
+
+                                Unknown amount
+
+                            {% endif %}
+
+                        </li>
+
+                        {% endfor %}
+
+                    </ul>
+
+                    {% endif %}
+
+                {% else %}
+
+                    <p>
+                        Document extraction unavailable.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+        {% else %}
+
+        <p>No supporting documents uploaded.</p>
+
+        {% endfor %}
+
+    </details>
+
+
+    <!-- Automated policy review -->
+
+    {% if claim.review %}
+
+        <h3>Automated review</h3>
+
+        <p>
+            <strong>Result:</strong>
+            {{ claim.review.get("status") }}
+        </p>
+
+        {% if claim.review.get("issues") %}
+
+        <div class="warning-panel">
+
+            <strong>Review findings</strong>
+
+            <ul>
+
+                {% for issue in claim.review["issues"] %}
+
+                    <li>
+
+                        {% if issue.get("rule_id") %}
+
+                            <strong>
+                                {{ issue.get("rule_id") }}:
+                            </strong>
+
+                        {% endif %}
+
+                        {{ issue.get("message") }}
+
+                    </li>
+
+                {% endfor %}
+
+            </ul>
+
+        </div>
+
+        {% else %}
+
+        <div class="success-panel">
+
+            No issues identified during automated checks.
+
+        </div>
+
+        {% endif %}
+
+    {% else %}
+
+        <p>Automated review has not been completed.</p>
+
+    {% endif %}
+
+
+    <!-- AI-generated follow-up -->
+
+    {% if claim.draft_followup %}
+
+    <details>
+
+        <summary>AI-generated follow-up draft</summary>
+
+        {% set draft = claim.draft_followup
+            | replace("[Claimant]", claim.member_name)
+            | replace("[Claimant Name]", claim.member_name)
+            | replace("Dear Claimant,", "Dear " ~ claim.member_name ~ ",")
+            | replace("Dear Student Club Member,", "Dear " ~ claim.member_name ~ ",")
+        %}
+
+        <pre class="followup-draft">{{ draft }}</pre>
+
+        <p>
+            This is a draft for the treasurer.
+            It has not been sent.
+        </p>
+
+    </details>
+
+    {% endif %}
+
+
+    <!-- Final human decision -->
+
+    {% if claim.user_id != admin_id
+          and claim.status in (
+              "pending_review",
+              "needs_information"
+          ) %}
+
+        <h3>Human decision</h3>
+
+        {% if claim.review and claim.review.get("issues") %}
+
+            <p>
+                Review the identified issues and supporting
+                evidence before making a decision.
+            </p>
+
+        {% endif %}
+
+        <form
+            method="post"
+            action="/clubs/{{ club.id }}/claims/{{ claim.id }}/decision"
+            class="decision-buttons">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+
+            {% if claim.status == "pending_review" %}
+
+            <button
+                type="submit"
+                name="decision"
+                value="approved"
+                class="approve-button"
+                onclick="return confirm('Approve this reimbursement claim?')">
+
+                Approve claim
+
+            </button>
+
+            {% endif %}
+
+            <button
+                type="submit"
+                name="decision"
+                value="rejected"
+                class="reject-button"
+                onclick="return confirm('Reject this reimbursement claim?')">
+
+                Reject claim
+
+            </button>
+
+        </form>
+
+    {% elif claim.status == "approved" %}
+
+        <div class="success-panel">
+
+            This claim has been approved by a human reviewer.
+
+        </div>
+
+    {% elif claim.status == "rejected" %}
+
+        <div class="warning-panel">
+
+            This claim has been rejected by a human reviewer.
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% else %}
+
+<p>No reimbursement claims have been submitted.</p>
+
+{% endfor %}
+
+{% endblock %}

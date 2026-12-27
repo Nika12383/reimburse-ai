@@ -66,14 +66,8 @@ def extract_request(text):
     response = ollama.chat(
         model="qwen3:4b",
         messages=[
-            {
-                "role": "system",
-                "content": SYSTEM_PROMPT
-            },
-            {
-                "role": "user",
-                "content": text
-            }
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": text}
         ],
         format=ReimbursementRequest.model_json_schema(),
         think=False,
@@ -87,9 +81,7 @@ def extract_request(text):
     return request.model_dump()
 
 
-# Return extracted claim, extracted receipt, and review result.
-
-def review_text_details(text, image_path=None):
+def review_text_details(text, image_path=None, trusted_fields=None):
     try:
         request = extract_request(text)
 
@@ -100,7 +92,10 @@ def review_text_details(text, image_path=None):
         httpx.RequestError
     ) as error:
         result = {
-            "request_id": None,
+            "request_id": (
+                trusted_fields.get("request_id")
+                if trusted_fields else None
+            ),
             "status": "Needs human judgment",
             "issues": [
                 {
@@ -115,9 +110,13 @@ def review_text_details(text, image_path=None):
 
         return None, None, result
 
-    receipt = None
+    # Override AI-extracted information with trusted database values.
+    if trusted_fields:
+        for field in ("request_id", "claimant_name", "submission_date"):
+            if field in trusted_fields:
+                request[field] = trusted_fields[field]
 
-    # Process the uploaded supporting document.
+    receipt = None
 
     if image_path:
         try:
@@ -145,20 +144,13 @@ def review_text_details(text, image_path=None):
 
             return request, None, result
 
-    # Apply policy rules and cross-validate information.
-
     result = review_request_with_receipt(request, receipt)
 
     return request, receipt, result
 
 
-# Preserve compatibility with the original workflow.
-
 def review_text(text, image_path=None):
-    request, receipt, result = review_text_details(
-        text,
-        image_path
-    )
+    _, _, result = review_text_details(text, image_path)
 
     return result
 

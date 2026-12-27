@@ -26,6 +26,7 @@ def init_db():
                 id INTEGER PRIMARY KEY,
                 name TEXT NOT NULL,
                 email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                password_hash TEXT,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
 
@@ -99,6 +100,25 @@ def init_db():
                 FOREIGN KEY (claim_id) REFERENCES claims(id)
             );
         """)
+
+        # Migration: add password authentication
+        # to previously created databases.
+
+        columns = connection.execute(
+            "PRAGMA table_info(users)"
+        ).fetchall()
+
+        column_names = [
+            column["name"] for column in columns
+        ]
+
+        if "password_hash" not in column_names:
+            connection.execute(
+                """
+                ALTER TABLE users
+                ADD COLUMN password_hash TEXT
+                """
+            )
 
         connection.commit()
 

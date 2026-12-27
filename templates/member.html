@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<a href="/dashboard">Back to dashboard</a>
+
+<h1>{{ club.name }}</h1>
+
+<div class="card">
+
+    <h2>Submit a reimbursement</h2>
+
+    <form method="post"
+          action="/clubs/{{ club.id }}/claims"
+          enctype="multipart/form-data"
+          id="claim-form">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token }}">
+
+        <label for="description">
+            Expense description
+        </label>
+
+        <textarea
+            id="description"
+            name="description"
+            rows="5"
+            maxlength="3000"
+            placeholder="I spent 62.15 CAD on pizza for a club workshop on 2026-12-20."
+            style="
+                width: 100%;
+                padding: 12px;
+                border: 1px solid #ccd2dc;
+                border-radius: 6px;
+                margin-top: 8px;
+                box-sizing: border-box;
+            "
+            required></textarea>
+
+        <label for="receipt">
+            Supporting document
+        </label>
+
+        <input type="file"
+               id="receipt"
+               name="receipt"
+               accept="image/png,image/jpeg,image/webp">
+
+        <p>PNG, JPEG or WEBP. Maximum file size: 10 MB.</p>
+
+        <button type="submit" id="submit-button">
+            Submit for AI review
+        </button>
+
+        <div id="processing-message"
+             role="status"
+             style="
+                display: none;
+                padding: 15px;
+                margin-top: 15px;
+                background: #e8f0fe;
+                border-radius: 6px;
+                color: #174ea6;
+             ">
+
+            <strong>Processing your reimbursement...</strong>
+
+            <p>
+                The AI is reviewing your claim and supporting
+                document. Please wait and do not refresh the page.
+            </p>
+
+        </div>
+
+    </form>
+
+</div>
+
+<h2>My reimbursement claims</h2>
+
+{% for claim in claims %}
+
+<div class="card">
+
+    <h3>Claim #{{ claim.id }}</h3>
+
+    <p>{{ claim.description }}</p>
+
+    <p>
+        <strong>Status:</strong>
+
+        {% if claim.status == "approved" %}
+
+            <span style="color: green;">
+                Approved
+            </span>
+
+        {% elif claim.status == "rejected" %}
+
+            <span style="color: red;">
+                Rejected
+            </span>
+
+        {% elif claim.status == "needs_information" %}
+
+            <span style="color: #b45309;">
+                Needs Information
+            </span>
+
+        {% elif claim.status == "pending_review" %}
+
+            <span style="color: #2563eb;">
+                Pending Human Review
+            </span>
+
+        {% else %}
+
+            {{ claim.status | replace("_", " ") | title }}
+
+        {% endif %}
+    </p>
+
+    <p>
+        <strong>Submitted (UTC):</strong>
+        {{ claim.submitted_at }}
+    </p>
+
+    {% if claim.issues %}
+
+        <h4>Automated review findings</h4>
+
+        <ul>
+            {% for issue in claim.issues %}
+                <li>{{ issue.message }}</li>
+            {% endfor %}
+        </ul>
+
+    {% elif claim.status == "pending_review" %}
+
+        <p>
+            Automated checks passed.
+            Awaiting human review.
+        </p>
+
+    {% endif %}
+
+    {% if claim.status == "approved" %}
+
+        <p>Your claim has been approved by the treasurer.</p>
+
+    {% elif claim.status == "rejected" %}
+
+        <p>Your claim has been rejected by the treasurer.</p>
+
+    {% endif %}
+
+</div>
+
+{% else %}
+
+<p>You have not submitted any claims yet.</p>
+
+{% endfor %}
+
+<script>
+    const form = document.getElementById("claim-form");
+    const button = document.getElementById("submit-button");
+    const message = document.getElementById("processing-message");
+
+    let submitting = false;
+
+    form.addEventListener("submit", function(event) {
+        if (submitting) {
+            event.preventDefault();
+            return;
+        }
+
+        submitting = true;
+
+        button.disabled = true;
+        button.textContent = "Processing...";
+        message.style.display = "block";
+    });
+
+    window.addEventListener("pageshow", function(event) {
+        if (event.persisted) {
+            submitting = false;
+            button.disabled = false;
+            button.textContent = "Submit for AI review";
+            message.style.display = "none";
+        }
+    });
+</script>
+
+{% endblock %}
