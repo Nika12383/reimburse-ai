@@ -1,205 +1,152 @@
 {% extends "base.html" %}
-
+{% from "components.html" import status_label, stat, filters %}
+{% block title %}Member portal | Reimburse AI{% endblock %}
 {% block content %}
+<div class="breadcrumb"><a href="/dashboard">&larr; My clubs</a></div>
+<div class="page-heading">
+    <div>
+        <h1>My reimbursements</h1>
+        <p>{{ club.name }} &middot; Member portal</p>
+    </div>
+</div>
+<div class="statistics" aria-label="Claim summary">
+    {{ stat("Total claims", claims | length, "accent") }}
+    {{ stat("Pending review", claims | selectattr("status", "equalto", "pending_review") | list | length) }}
+    {{ stat("Needs information", claims | selectattr("status", "equalto", "needs_information") | list | length, "", "amber") }}
+    {{ stat("Approved", claims | selectattr("status", "equalto", "approved") | list | length, "", "green") }}
+    {{ stat("Rejected", claims | selectattr("status", "equalto", "rejected") | list | length) }}
+</div>
 
-<a href="/dashboard">Back to dashboard</a>
-
-<h1>{{ club.name }}</h1>
-
-<div class="card">
-
-    <h2>Submit a reimbursement</h2>
-
-    <form method="post"
-          action="/clubs/{{ club.id }}/claims"
-          enctype="multipart/form-data"
-          id="claim-form">
-
-        <input type="hidden"
-               name="csrf_token"
-               value="{{ csrf_token }}">
-
-        <input type="hidden"
-               name="submission_key"
-               value="{{ submission_key }}">
-
-        <label for="description">
-            Expense description
-        </label>
-
-        <textarea
-            id="description"
-            name="description"
-            rows="5"
-            maxlength="3000"
-            placeholder="I spent 62.15 CAD on pizza for a club workshop on 2026-12-20."
-            style="
-                width: 100%;
-                padding: 12px;
-                border: 1px solid #ccd2dc;
-                border-radius: 6px;
-                margin-top: 8px;
-                box-sizing: border-box;
-            "
-            required></textarea>
-
-        <p>Use YYYY-MM-DD or spell out the month for clarity.
-           Ambiguous numeric dates in your claim are interpreted month-first
-           (MM/DD/YYYY), unless you explicitly specify DD/MM/YYYY.</p>
-
-        <label for="receipt">
-            Supporting document
-        </label>
-
-        <input type="file"
-               id="receipt"
-               name="receipt"
-               accept="image/png,image/jpeg,image/webp">
-
-        <p>PNG, JPEG or WEBP. Maximum file size: 10 MB.</p>
-
-        <button type="submit" id="submit-button">
-            Submit for AI review
-        </button>
-
-        <div id="processing-message"
-             role="status"
-             style="
-                display: none;
-                padding: 15px;
-                margin-top: 15px;
-                background: #e8f0fe;
-                border-radius: 6px;
-                color: #174ea6;
-             ">
-
-            <strong>Processing your reimbursement...</strong>
-
-            <p>
-                The AI is reviewing your claim and supporting
-                document. Please wait and do not refresh the page.
-            </p>
-
+<div class="member-layout">
+    <section class="panel submit-panel" aria-labelledby="submit-title">
+        <div class="section-heading"><h2 id="submit-title">New claim</h2></div>
+        <p class="muted">Describe your expense and attach the original receipt.</p>
+        <form method="post" action="/clubs/{{ club.id }}/claims" enctype="multipart/form-data" id="claim-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="submission_key" value="{{ submission_key }}">
+            <div class="field">
+                <label for="description">Expense description</label>
+                <textarea id="description" name="description" rows="6" maxlength="3000" placeholder="I spent 62.15 CAD on pizza for a club workshop on 2026-12-20." aria-describedby="description-help" required></textarea>
+                <div class="form-meta"><span class="help">Amount, currency, date and purpose</span><small id="char-count">0 / 3000</small></div>
+                <p class="help" id="description-help">Use YYYY-MM-DD or spell out the month. Ambiguous numeric claim dates are read month-first unless you specify DD/MM/YYYY.</p>
+            </div>
+            <div class="field">
+                <label for="receipt">Supporting document <span class="muted">(optional upload)</span></label>
+                <input type="file" id="receipt" name="receipt" accept="image/png,image/jpeg,image/webp" aria-describedby="receipt-help">
+                <p class="help" id="receipt-help">PNG, JPEG or WEBP, up to 10 MB. An itemized receipt is required for reimbursement review.</p>
+                <div class="file-preview" id="file-preview" hidden>
+                    <img id="preview-image" alt="Selected receipt preview">
+                    <span id="preview-name"></span>
+                </div>
+                <p id="file-error" class="error" role="alert" hidden></p>
+            </div>
+            <button type="submit" id="submit-button" class="button full">Submit for AI review</button>
+            <div id="processing-message" class="processing" role="status" hidden>
+                <strong><span class="spinner" aria-hidden="true"></span> Processing your reimbursement...</strong>
+                <p>The review may take a few seconds or longer if the model needs to load. Please do not refresh or submit again.</p>
+            </div>
+        </form>
+    </section>
+    <section aria-labelledby="claims-title">
+        <div class="section-heading">
+            <h2 id="claims-title">Claim history</h2>
+            <span id="filter-count" class="filter-count" aria-live="polite">{{ claims | length }} claims</span>
         </div>
-
-    </form>
-
-</div>
-
-<h2>My reimbursement claims</h2>
-
-{% for claim in claims %}
-
-<div class="card">
-
-    <h3>Claim #{{ claim.id }}</h3>
-
-    <p>{{ claim.description }}</p>
-
-    <p>
-        <strong>Status:</strong>
-
-        {% if claim.status == "approved" %}
-
-            <span style="color: green;">
-                Approved
-            </span>
-
-        {% elif claim.status == "rejected" %}
-
-            <span style="color: red;">
-                Rejected
-            </span>
-
-        {% elif claim.status == "needs_information" %}
-
-            <span style="color: #b45309;">
-                Needs Information
-            </span>
-
-        {% elif claim.status == "pending_review" %}
-
-            <span style="color: #2563eb;">
-                Pending Human Review
-            </span>
-
-        {% else %}
-
-            {{ claim.status | replace("_", " ") | title }}
-
-        {% endif %}
-    </p>
-
-    <p>
-        <strong>Submitted (UTC):</strong>
-        {{ claim.submitted_at }}
-    </p>
-
-    {% if claim.issues %}
-
-        <h4>Automated review findings</h4>
-
-        <ul>
-            {% for issue in claim.issues %}
-                <li>{{ issue.message }}</li>
+        {% if claims %}
+        {{ filters() }}
+        <div class="claim-list" id="claim-list">
+            {% for claim in claims %}
+            <article class="claim-card" data-claim-status="{{ claim.status }}">
+                <div class="claim-card-inner">
+                    <div class="claim-top"><span class="claim-id">Claim #{{ claim.id }}</span>{{ status_label(claim.status) }}</div>
+                    <p class="claim-description">{{ claim.description }}</p>
+                    <div class="claim-date">Submitted (UTC): {{ claim.submitted_at }}</div>
+                    {% if claim.issues %}
+                    <div class="notice warning">
+                        <strong>Automated review findings</strong>
+                        <ul>{% for issue in claim.issues %}<li>{{ issue.message }}</li>{% endfor %}</ul>
+                    </div>
+                    {% elif claim.status == "pending_review" %}
+                    <div class="notice info">Automated checks passed. Awaiting human review.</div>
+                    {% elif claim.status == "submitted" %}
+                    <div class="notice info">Automated review has not been completed.</div>
+                    {% endif %}
+                    {% if claim.status == "approved" %}
+                    <div class="notice success">Your claim has been approved by the treasurer.</div>
+                    {% elif claim.status == "rejected" %}
+                    <div class="notice danger">Your claim has been rejected by the treasurer.</div>
+                    {% endif %}
+                </div>
+            </article>
             {% endfor %}
-        </ul>
-
-    {% elif claim.status == "pending_review" %}
-
-        <p>
-            Automated checks passed.
-            Awaiting human review.
-        </p>
-
-    {% endif %}
-
-    {% if claim.status == "approved" %}
-
-        <p>Your claim has been approved by the treasurer.</p>
-
-    {% elif claim.status == "rejected" %}
-
-        <p>Your claim has been rejected by the treasurer.</p>
-
-    {% endif %}
-
+        </div>
+        <div id="no-matches" class="empty" hidden><strong>No matching claims</strong>Try a different search or status.</div>
+        {% else %}
+        <div class="empty"><strong>No claims yet</strong>Submit your first reimbursement to see it here.</div>
+        {% endif %}
+    </section>
 </div>
-
-{% else %}
-
-<p>You have not submitted any claims yet.</p>
-
-{% endfor %}
-
+{% endblock %}
+{% block scripts %}
 <script>
-    const form = document.getElementById("claim-form");
-    const button = document.getElementById("submit-button");
-    const message = document.getElementById("processing-message");
+{% include "filters.js" %}
+const form = document.getElementById("claim-form");
+const button = document.getElementById("submit-button");
+const message = document.getElementById("processing-message");
+const description = document.getElementById("description");
+const receipt = document.getElementById("receipt");
+const preview = document.getElementById("file-preview");
+const previewImage = document.getElementById("preview-image");
+const fileError = document.getElementById("file-error");
+let submitting = false;
+let objectUrl = null;
 
-    let submitting = false;
+function updateCount() {
+    document.getElementById("char-count").textContent = description.value.length + " / 3000";
+}
+description.addEventListener("input", updateCount);
+updateCount();
 
-    form.addEventListener("submit", function(event) {
-        if (submitting) {
-            event.preventDefault();
-            return;
-        }
-
-        submitting = true;
-
-        button.disabled = true;
-        button.textContent = "Processing...";
-        message.style.display = "block";
-    });
-
-    window.addEventListener("pageshow", function(event) {
-        if (event.persisted) {
-            submitting = false;
-            button.disabled = false;
-            button.textContent = "Submit for AI review";
-            message.style.display = "none";
-        }
-    });
+function updateFile() {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = null;
+    preview.hidden = true;
+    previewImage.removeAttribute("src");
+    fileError.hidden = true;
+    receipt.setCustomValidity("");
+    const file = receipt.files[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+        fileError.textContent = "The receipt must be 10 MB or smaller.";
+        fileError.hidden = false;
+        receipt.setCustomValidity(fileError.textContent);
+        return;
+    }
+    objectUrl = URL.createObjectURL(file);
+    previewImage.src = objectUrl;
+    document.getElementById("preview-name").textContent = file.name;
+    preview.hidden = false;
+}
+receipt.addEventListener("change", updateFile);
+form.addEventListener("submit", function(event) {
+    if (submitting) {
+        event.preventDefault();
+        return;
+    }
+    submitting = true;
+    button.disabled = true;
+    button.textContent = "Processing...";
+    message.hidden = false;
+    form.setAttribute("aria-busy", "true");
+});
+window.addEventListener("pageshow", function() {
+    submitting = false;
+    button.disabled = false;
+    button.textContent = "Submit for AI review";
+    message.hidden = true;
+    form.removeAttribute("aria-busy");
+    updateCount();
+    updateFile();
+});
 </script>
-
 {% endblock %}

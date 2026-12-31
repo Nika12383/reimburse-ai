@@ -2,90 +2,36 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
-
-    <title>Reimburse AI</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f4f6fa;
-            color: #172033;
-        }
-
-        header {
-            background: #14243b;
-            color: white;
-            padding: 20px 40px;
-            font-size: 22px;
-            font-weight: bold;
-        }
-
-        main {
-            max-width: 850px;
-            margin: 50px auto;
-            padding: 20px;
-        }
-
-        .card {
-            background: white;
-            padding: 30px;
-            border-radius: 12px;
-            border: 1px solid #e2e7ee;
-            margin-bottom: 20px;
-        }
-
-        label {
-            display: block;
-            margin-top: 15px;
-            font-weight: bold;
-        }
-
-        input {
-            width: 100%;
-            padding: 12px;
-            margin: 8px 0 15px;
-            border: 1px solid #ccd2dc;
-            border-radius: 6px;
-        }
-
-        button {
-            background: #2457d6;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            padding: 12px 20px;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background: #1944ae;
-        }
-
-        .error {
-            color: #b42318;
-        }
-
-        .role {
-            color: #2457d6;
-            font-weight: bold;
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Reimburse AI{% endblock %}</title>
+    <style>{% include "styles.css" %}</style>
 </head>
+<body class="{% block body_class %}{% endblock %}">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="/{% if club is defined or user is defined %}dashboard{% endif %}">
+                <span class="brand-mark" aria-hidden="true">R<span></span></span>
+                <span>reimburse<span class="brand-accent">ai</span></span>
+            </a>
+            {% if club is defined or user is defined %}
+            <nav class="topnav" aria-label="Main navigation">
+                <a href="/dashboard" {% if club is not defined %}aria-current="page"{% endif %}>My clubs</a>
+                {% if club is defined %}
+                <span class="nav-current">{{ club.name }}</span>
+                {% endif %}
+            </nav>
+            <form method="post" action="/logout" class="logout">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="button secondary small">Sign out</button>
+            </form>
+            {% endif %}
+        </div>
+    </header>
 
-<body>
-    <header>Reimburse AI</header>
-
-    <main>
-        {% block content %}
-        {% endblock %}
+    <main id="main" class="page {% block page_class %}{% endblock %}">
+        {% block content %}{% endblock %}
     </main>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

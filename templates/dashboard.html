@@ -1,46 +1,30 @@
 {% extends "base.html" %}
-
+{% block title %}My clubs | Reimburse AI{% endblock %}
 {% block content %}
-
-<div class="card">
-    <h1>Welcome, {{ user.name }}</h1>
-    <p>{{ user.email }}</p>
-
-    <form method="post" action="/logout">
-        <input type="hidden"
-               name="csrf_token"
-               value="{{ csrf_token }}">
-
-        <button type="submit">Sign out</button>
-    </form>
+<div class="page-heading">
+    <div>
+        <h1>Welcome, {{ user.name }}</h1>
+        <p>{{ user.email }}</p>
+    </div>
 </div>
-
-<h2>Your clubs</h2>
-
-{% for club in clubs %}
-
-<div class="card">
-    <h3>{{ club.name }}</h3>
-
-    {% if club.role == "admin" %}
-
-        <p class="role">Administrator</p>
-
+<div class="section-heading"><h2>Your clubs</h2><span class="filter-count">{{ clubs | length }} {% if clubs | length == 1 %}club{% else %}clubs{% endif %}</span></div>
+<div class="club-grid">
+    {% for club in clubs %}
+    <article class="panel club-card">
+        <span class="club-avatar" aria-hidden="true">{{ club.name[:1] | upper }}</span>
+        <h3>{{ club.name }}</h3>
+        {% if club.role == "admin" %}
+        <span class="status-label status-pending_review">Treasurer</span>
+        <p class="muted">Review expenses, supporting documents and policy findings.</p>
+        <a class="button" href="/clubs/{{ club.id }}/admin">Open treasurer portal &rarr;</a>
+        {% else %}
+        <span class="status-label status-approved">Member</span>
+        <p class="muted">Submit reimbursements and track your claims.</p>
+        <a class="button" href="/clubs/{{ club.id }}/member">Open member portal &rarr;</a>
+        {% endif %}
+    </article>
     {% else %}
-
-        <p class="role">Member</p>
-
-        <a href="/clubs/{{ club.id }}/member">
-            Open member portal
-        </a>
-
-    {% endif %}
+    <div class="empty"><strong>No clubs yet</strong>You are not currently a member of any clubs.</div>
+    {% endfor %}
 </div>
-
-{% else %}
-
-<p>You are not currently a member of any clubs.</p>
-
-{% endfor %}
-
 {% endblock %}

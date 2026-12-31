@@ -1,40 +1,35 @@
 {% extends "base.html" %}
-
+{% block title %}Sign in | Reimburse AI{% endblock %}
+{% block page_class %}login-page{% endblock %}
 {% block content %}
-
-<div class="card">
-    <h1>Sign in</h1>
-
-    {% if error %}
+<div class="login-layout">
+    <section class="login-story">
+        <h1>Reimbursements, without the paperwork.</h1>
+        <p>Submit club expenses, automatically check supporting documents, and leave the final decision to your treasurer.</p>
+        <ol aria-label="Reimbursement workflow">
+            <li><span class="step-dot" aria-hidden="true">1</span> Submit an expense and receipt</li>
+            <li><span class="step-dot" aria-hidden="true">2</span> Automated policy and receipt checks</li>
+            <li><span class="step-dot" aria-hidden="true">3</span> Review by your club treasurer</li>
+        </ol>
+    </section>
+    <section class="panel login-card">
+        <h2>Sign in</h2>
+        <p class="muted">Use your club account to continue.</p>
+        {% if error %}
         <p class="error" role="alert">{{ error }}</p>
-    {% endif %}
-
-    <form method="post" action="/login">
-
-        <input type="hidden"
-               name="csrf_token"
-               value="{{ csrf_token }}">
-
-        <label for="email">Email</label>
-
-        <input type="email"
-               id="email"
-               name="email"
-               value="{{ email | default('') }}"
-               autocomplete="username"
-               required>
-
-        <label for="password">Password</label>
-
-        <input type="password"
-               id="password"
-               name="password"
-               autocomplete="current-password"
-               required>
-
-        <button type="submit">Sign in</button>
-
-    </form>
+        {% endif %}
+        <form method="post" action="/login">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="field">
+                <label for="email">Email address</label>
+                <input type="email" id="email" name="email" value="{{ email | default('') }}" autocomplete="username" placeholder="you@example.com" required>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="button full">Sign in</button>
+        </form>
+    </section>
 </div>
-
 {% endblock %}

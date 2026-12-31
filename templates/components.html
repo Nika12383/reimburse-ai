@@ -1,0 +1,34 @@
+{% macro status_label(status) -%}
+<span class="status-label status-{{ status }}">{{ status | replace("_", " ") | title }}</span>
+{%- endmacro %}
+
+{% macro stat(label, value, style="", number_style="") -%}
+<div class="stat-card {{ style }}">
+    <span class="stat-label">{{ label }}</span>
+    <strong class="stat-number {{ number_style }}">{{ value }}</strong>
+</div>
+{%- endmacro %}
+
+{% macro filters() -%}
+<div class="filters">
+    <div>
+        <label class="filter-label" for="claim-search">Search claims</label>
+        <input id="claim-search" type="search" placeholder="Claim ID, name or description">
+    </div>
+    <div>
+        <label class="filter-label" for="claim-status">Status</label>
+        <select id="claim-status">
+            <option value="">All statuses</option>
+            <option value="submitted">Submitted</option>
+            <option value="pending_review">Pending review</option>
+            <option value="needs_information">Needs information</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+        </select>
+    </div>
+</div>
+{%- endmacro %}
+
+{% macro money(value, currency="") -%}
+{% if value is not none %}{{ "%.2f" | format(value) }}{% if currency %} {{ currency }}{% endif %}{% else %}Not available{% endif %}
+{%- endmacro %}
