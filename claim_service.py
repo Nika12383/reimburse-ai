@@ -3,9 +3,6 @@ import shutil
 from pathlib import Path
 from uuid import uuid4
 
-import ollama
-import httpx
-
 from auth import get_user
 from llm import review_text_details
 from followup import generate_followup
@@ -104,22 +101,11 @@ def process_claim(claim_id, image_path=None):
         trusted_fields=trusted_fields
     )
 
-    draft = None
-
-    if "error_type" not in result and "receipt_error_type" not in result:
-        try:
-            draft = generate_followup(
-                result,
-                claimant_name=user["name"]
-            )
-
-        except (
-            ollama.ResponseError,
-            ConnectionError,
-            httpx.RequestError
-        ):
-            # Failure to draft a message must not discard a valid review.
-            pass
+    # Drafting is deterministic and remains available even if extraction failed.
+    draft = generate_followup(
+        result,
+        claimant_name=user["name"]
+    )
 
     save_claim_review(
         claim_id=claim_id,

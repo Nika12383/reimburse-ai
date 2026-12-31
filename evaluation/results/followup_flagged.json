@@ -1,0 +1,242 @@
+{
+  "summary": {
+    "runs": 10,
+    "completed": 10,
+    "mean_seconds": 4.955,
+    "median_seconds": 4.1827,
+    "first_attempt_seconds": 11.6497,
+    "mean_after_first_attempt_seconds": 4.2111,
+    "mean_generated_tokens": 256,
+    "max_generated_tokens": 256,
+    "fallback_count": 10,
+    "model_draft_count": 0
+  },
+  "cases": [
+    {
+      "case": "missing_receipt",
+      "repeat": 1,
+      "seconds": 11.6497,
+      "fallback_used": true,
+      "error": null,
+      "completed": true,
+      "metrics": {
+        "model_calls": 1,
+        "tokens": 256,
+        "done_reason": "length",
+        "load_seconds": 7.5423356
+      },
+      "issues": [
+        {
+          "rule_id": "R02",
+          "message": "An itemized receipt is required."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- An itemized receipt is required.\n\nPlease provide any requested information or documents. The treasurer will review your claim.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "amount_mismatch",
+      "repeat": 1,
+      "seconds": 4.1753,
+      "fallback_used": true,
+      "error": null,
+      "completed": true,
+      "metrics": {
+        "model_calls": 1,
+        "tokens": 256,
+        "done_reason": "length",
+        "load_seconds": 0.0208501
+      },
+      "issues": [
+        {
+          "rule_id": "R06",
+          "message": "Expense amount mismatch: claim states 87.40, document states 62.15."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Expense amount mismatch: claim states 87.40, document states 62.15.\n\nPlease provide any requested information or documents. The treasurer will review your claim.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "date_mismatch",
+      "repeat": 1,
+      "seconds": 4.1457,
+      "fallback_used": true,
+      "error": null,
+      "completed": true,
+      "metrics": {
+        "model_calls": 1,
+        "tokens": 256,
+        "done_reason": "length",
+        "load_seconds": 0.0211986
+      },
+      "issues": [
+        {
+          "rule_id": "R06",
+          "message": "Expense date mismatch: claim states 2026-12-06, document states 2026-12-05."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Expense date mismatch: claim states 2026-12-06, document states 2026-12-05.\n\nPlease provide any requested information or documents. The treasurer will review your claim.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "late_submission",
+      "repeat": 1,
+      "seconds": 4.1367,
+      "fallback_used": true,
+      "error": null,
+      "completed": true,
+      "metrics": {
+        "model_calls": 1,
+        "tokens": 256,
+        "done_reason": "length",
+        "load_seconds": 0.0091075
+      },
+      "issues": [
+        {
+          "rule_id": "R05",
+          "message": "Request was submitted after 30 days."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Request was submitted after 30 days.\n\nPlease provide any requested information or documents. The treasurer will review your claim.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "multiple_issues",
+      "repeat": 1,
+      "seconds": 4.1719,
+      "fallback_used": true,
+      "error": null,
+      "completed": true,
+      "metrics": {
+        "model_calls": 1,
+        "tokens": 256,
+        "done_reason": "length",
+        "load_seconds": 0.0090578
+      },
+      "issues": [
+        {
+          "rule_id": "R01",
+          "message": "Expense amount must be provided in CAD."
+        },
+        {
+          "rule_id": "R05",
+          "message": "Request was submitted after 30 days."
+        },
+        {
+          "rule_id": "R06",
+          "message": "Expense amount mismatch: claim states 87.40, document states 62.15."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Expense amount must be provided in CAD.\n- Request was submitted after 30 days.\n- Expense amount mismatch: claim states 87.40, document states 62.15.\n\nPlease provide any requested information or documents. The treasurer will review your claim.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "missing_receipt",
+      "repeat": 2,
+      "seconds": 4.1612,
+      "fallback_used": true,
+      "error": null,
+      "completed": true,
+      "metrics": {
+        "model_calls": 1,
+        "tokens": 256,
+        "done_reason": "length",
+        "load_seconds": 0.0273701
+      },
+      "issues": [
+        {
+          "rule_id": "R02",
+          "message": "An itemized receipt is required."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- An itemized receipt is required.\n\nPlease provide any requested information or documents. The treasurer will review your claim.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "amount_mismatch",
+      "repeat": 2,
+      "seconds": 4.2956,
+      "fallback_used": true,
+      "error": null,
+      "completed": true,
+      "metrics": {
+        "model_calls": 1,
+        "tokens": 256,
+        "done_reason": "length",
+        "load_seconds": 0.0225741
+      },
+      "issues": [
+        {
+          "rule_id": "R06",
+          "message": "Expense amount mismatch: claim states 87.40, document states 62.15."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Expense amount mismatch: claim states 87.40, document states 62.15.\n\nPlease provide any requested information or documents. The treasurer will review your claim.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "date_mismatch",
+      "repeat": 2,
+      "seconds": 4.3228,
+      "fallback_used": true,
+      "error": null,
+      "completed": true,
+      "metrics": {
+        "model_calls": 1,
+        "tokens": 256,
+        "done_reason": "length",
+        "load_seconds": 0.033611
+      },
+      "issues": [
+        {
+          "rule_id": "R06",
+          "message": "Expense date mismatch: claim states 2026-12-06, document states 2026-12-05."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Expense date mismatch: claim states 2026-12-06, document states 2026-12-05.\n\nPlease provide any requested information or documents. The treasurer will review your claim.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "late_submission",
+      "repeat": 2,
+      "seconds": 4.3006,
+      "fallback_used": true,
+      "error": null,
+      "completed": true,
+      "metrics": {
+        "model_calls": 1,
+        "tokens": 256,
+        "done_reason": "length",
+        "load_seconds": 0.0114399
+      },
+      "issues": [
+        {
+          "rule_id": "R05",
+          "message": "Request was submitted after 30 days."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Request was submitted after 30 days.\n\nPlease provide any requested information or documents. The treasurer will review your claim.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "multiple_issues",
+      "repeat": 2,
+      "seconds": 4.19,
+      "fallback_used": true,
+      "error": null,
+      "completed": true,
+      "metrics": {
+        "model_calls": 1,
+        "tokens": 256,
+        "done_reason": "length",
+        "load_seconds": 0.0200618
+      },
+      "issues": [
+        {
+          "rule_id": "R01",
+          "message": "Expense amount must be provided in CAD."
+        },
+        {
+          "rule_id": "R05",
+          "message": "Request was submitted after 30 days."
+        },
+        {
+          "rule_id": "R06",
+          "message": "Expense amount mismatch: claim states 87.40, document states 62.15."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Expense amount must be provided in CAD.\n- Request was submitted after 30 days.\n- Expense amount mismatch: claim states 87.40, document states 62.15.\n\nPlease provide any requested information or documents. The treasurer will review your claim.\n\nSincerely,\nThe Student Club Treasurer"
+    }
+  ]
+}

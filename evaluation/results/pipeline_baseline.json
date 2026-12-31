@@ -1,0 +1,704 @@
+{
+  "run_at_utc": "2026-12-31T17:04:49.037426+00:00",
+  "scope": "claim_service.process_claim, including receipt storage and database review writes; excludes HTTP and initial claim creation",
+  "submitted_at": "2026-12-15 12:00:00",
+  "manifest_sha256": "8d4c36cecab9ba1dc744a4e766566ad3885312841c342e60841c250369e5cfe0",
+  "summary": {
+    "claims": 10,
+    "completed": 10,
+    "all_quality_checks_passed": 10,
+    "quality_checks_correct": 110,
+    "quality_checks_total": 110,
+    "processing": {
+      "samples": 10,
+      "mean_seconds": 57.5954,
+      "median_seconds": 55.0127
+    },
+    "first_attempt_seconds": 51.4429,
+    "preprocessing": {
+      "samples": 10,
+      "mean_seconds": 0.2542,
+      "median_seconds": 0.2578
+    },
+    "stages": {
+      "claim_extraction": {
+        "wall": {
+          "samples": 10,
+          "mean_seconds": 2.6058,
+          "median_seconds": 1.7784
+        },
+        "model_loading": {
+          "samples": 10,
+          "mean_seconds": 0.8743,
+          "median_seconds": 0.0234
+        },
+        "prompt_processing": {
+          "samples": 10,
+          "mean_seconds": 0.0702,
+          "median_seconds": 0.0489
+        },
+        "generation": {
+          "samples": 10,
+          "mean_seconds": 1.433,
+          "median_seconds": 1.4513
+        }
+      },
+      "receipt_extraction": {
+        "wall": {
+          "samples": 10,
+          "mean_seconds": 3.4041,
+          "median_seconds": 2.9548
+        },
+        "model_loading": {
+          "samples": 10,
+          "mean_seconds": 0.443,
+          "median_seconds": 0.0475
+        },
+        "prompt_processing": {
+          "samples": 10,
+          "mean_seconds": 0.3354,
+          "median_seconds": 0.2784
+        },
+        "generation": {
+          "samples": 10,
+          "mean_seconds": 2.3495,
+          "median_seconds": 2.4535
+        }
+      },
+      "followup_generation": {
+        "wall": {
+          "samples": 10,
+          "mean_seconds": 51.2861,
+          "median_seconds": 49.5977
+        },
+        "model_loading": {
+          "samples": 10,
+          "mean_seconds": 0.0122,
+          "median_seconds": 0.012
+        },
+        "prompt_processing": {
+          "samples": 10,
+          "mean_seconds": 0.0373,
+          "median_seconds": 0.037
+        },
+        "generation": {
+          "samples": 10,
+          "mean_seconds": 51.1853,
+          "median_seconds": 49.4968
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "case": "receipt_001",
+      "repeat": 1,
+      "wall_seconds": 51.4429,
+      "preprocess_seconds": 0.5185,
+      "ollama_calls": [
+        {
+          "stage": "claim_extraction",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 10.023,
+          "load_duration_seconds": 8.5527,
+          "prompt_eval_duration_seconds": 0.2638,
+          "eval_duration_seconds": 1.1885,
+          "prompt_eval_count": 466,
+          "eval_count": 85,
+          "error": null,
+          "wall_seconds": 10.0644
+        },
+        {
+          "stage": "receipt_extraction",
+          "model": "qwen3-vl:2b-instruct",
+          "total_duration_seconds": 7.4638,
+          "load_duration_seconds": 4.0238,
+          "prompt_eval_duration_seconds": 0.9184,
+          "eval_duration_seconds": 2.4194,
+          "prompt_eval_count": 1759,
+          "eval_count": 238,
+          "error": null,
+          "wall_seconds": 7.492
+        },
+        {
+          "stage": "followup_generation",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 33.3167,
+          "load_duration_seconds": 0.0111,
+          "prompt_eval_duration_seconds": 0.0387,
+          "eval_duration_seconds": 33.2185,
+          "prompt_eval_count": 132,
+          "eval_count": 1996,
+          "error": null,
+          "wall_seconds": 33.319
+        }
+      ],
+      "status": "Ready for human review",
+      "issues": [],
+      "error": null,
+      "completed": true,
+      "checks": {
+        "claim_amount": true,
+        "claim_currency": true,
+        "claim_date": true,
+        "claim_category": true,
+        "receipt_type": true,
+        "receipt_merchant": true,
+        "receipt_date": true,
+        "receipt_currency": true,
+        "receipt_total": true,
+        "ready_for_human_review": true,
+        "draft_saved": true
+      }
+    },
+    {
+      "case": "receipt_002",
+      "repeat": 1,
+      "wall_seconds": 57.2284,
+      "preprocess_seconds": 0.3599,
+      "ollama_calls": [
+        {
+          "stage": "claim_extraction",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 1.797,
+          "load_duration_seconds": 0.0226,
+          "prompt_eval_duration_seconds": 0.0488,
+          "eval_duration_seconds": 1.5228,
+          "prompt_eval_count": 468,
+          "eval_count": 87,
+          "error": null,
+          "wall_seconds": 1.8009
+        },
+        {
+          "stage": "receipt_extraction",
+          "model": "qwen3-vl:2b-instruct",
+          "total_duration_seconds": 3.6964,
+          "load_duration_seconds": 0.051,
+          "prompt_eval_duration_seconds": 0.5962,
+          "eval_duration_seconds": 2.8238,
+          "prompt_eval_count": 1759,
+          "eval_count": 269,
+          "error": null,
+          "wall_seconds": 3.7253
+        },
+        {
+          "stage": "followup_generation",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 51.2772,
+          "load_duration_seconds": 0.0134,
+          "prompt_eval_duration_seconds": 0.0365,
+          "eval_duration_seconds": 51.1778,
+          "prompt_eval_count": 132,
+          "eval_count": 2981,
+          "error": null,
+          "wall_seconds": 51.2806
+        }
+      ],
+      "status": "Ready for human review",
+      "issues": [],
+      "error": null,
+      "completed": true,
+      "checks": {
+        "claim_amount": true,
+        "claim_currency": true,
+        "claim_date": true,
+        "claim_category": true,
+        "receipt_type": true,
+        "receipt_merchant": true,
+        "receipt_date": true,
+        "receipt_currency": true,
+        "receipt_total": true,
+        "ready_for_human_review": true,
+        "draft_saved": true
+      }
+    },
+    {
+      "case": "receipt_003",
+      "repeat": 1,
+      "wall_seconds": 52.7969,
+      "preprocess_seconds": 0.2232,
+      "ollama_calls": [
+        {
+          "stage": "claim_extraction",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 1.7687,
+          "load_duration_seconds": 0.0236,
+          "prompt_eval_duration_seconds": 0.049,
+          "eval_duration_seconds": 1.4521,
+          "prompt_eval_count": 466,
+          "eval_count": 82,
+          "error": null,
+          "wall_seconds": 1.7722
+        },
+        {
+          "stage": "receipt_extraction",
+          "model": "qwen3-vl:2b-instruct",
+          "total_duration_seconds": 2.8948,
+          "load_duration_seconds": 0.0272,
+          "prompt_eval_duration_seconds": 0.509,
+          "eval_duration_seconds": 2.166,
+          "prompt_eval_count": 1747,
+          "eval_count": 206,
+          "error": null,
+          "wall_seconds": 2.9109
+        },
+        {
+          "stage": "followup_generation",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 47.8287,
+          "load_duration_seconds": 0.0122,
+          "prompt_eval_duration_seconds": 0.0368,
+          "eval_duration_seconds": 47.7282,
+          "prompt_eval_count": 132,
+          "eval_count": 2793,
+          "error": null,
+          "wall_seconds": 47.831
+        }
+      ],
+      "status": "Ready for human review",
+      "issues": [],
+      "error": null,
+      "completed": true,
+      "checks": {
+        "claim_amount": true,
+        "claim_currency": true,
+        "claim_date": true,
+        "claim_category": true,
+        "receipt_type": true,
+        "receipt_merchant": true,
+        "receipt_date": true,
+        "receipt_currency": true,
+        "receipt_total": true,
+        "ready_for_human_review": true,
+        "draft_saved": true
+      }
+    },
+    {
+      "case": "receipt_004",
+      "repeat": 1,
+      "wall_seconds": 68.0419,
+      "preprocess_seconds": 0.1118,
+      "ollama_calls": [
+        {
+          "stage": "claim_extraction",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 1.7829,
+          "load_duration_seconds": 0.0223,
+          "prompt_eval_duration_seconds": 0.0505,
+          "eval_duration_seconds": 1.4397,
+          "prompt_eval_count": 466,
+          "eval_count": 82,
+          "error": null,
+          "wall_seconds": 1.7847
+        },
+        {
+          "stage": "receipt_extraction",
+          "model": "qwen3-vl:2b-instruct",
+          "total_duration_seconds": 2.6448,
+          "load_duration_seconds": 0.0572,
+          "prompt_eval_duration_seconds": 0.5597,
+          "eval_duration_seconds": 1.8366,
+          "prompt_eval_count": 1757,
+          "eval_count": 171,
+          "error": null,
+          "wall_seconds": 2.6648
+        },
+        {
+          "stage": "followup_generation",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 63.4451,
+          "load_duration_seconds": 0.0134,
+          "prompt_eval_duration_seconds": 0.0372,
+          "eval_duration_seconds": 63.3434,
+          "prompt_eval_count": 132,
+          "eval_count": 3640,
+          "error": null,
+          "wall_seconds": 63.4484
+        }
+      ],
+      "status": "Ready for human review",
+      "issues": [],
+      "error": null,
+      "completed": true,
+      "checks": {
+        "claim_amount": true,
+        "claim_currency": true,
+        "claim_date": true,
+        "claim_category": true,
+        "receipt_type": true,
+        "receipt_merchant": true,
+        "receipt_date": true,
+        "receipt_currency": true,
+        "receipt_total": true,
+        "ready_for_human_review": true,
+        "draft_saved": true
+      }
+    },
+    {
+      "case": "receipt_005",
+      "repeat": 1,
+      "wall_seconds": 49.0842,
+      "preprocess_seconds": 0.2924,
+      "ollama_calls": [
+        {
+          "stage": "claim_extraction",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 1.9391,
+          "load_duration_seconds": 0.0266,
+          "prompt_eval_duration_seconds": 0.046,
+          "eval_duration_seconds": 1.4927,
+          "prompt_eval_count": 466,
+          "eval_count": 84,
+          "error": null,
+          "wall_seconds": 1.9448
+        },
+        {
+          "stage": "receipt_extraction",
+          "model": "qwen3-vl:2b-instruct",
+          "total_duration_seconds": 3.3714,
+          "load_duration_seconds": 0.0642,
+          "prompt_eval_duration_seconds": 0.5747,
+          "eval_duration_seconds": 2.4948,
+          "prompt_eval_count": 1759,
+          "eval_count": 235,
+          "error": null,
+          "wall_seconds": 3.4123
+        },
+        {
+          "stage": "followup_generation",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 43.3671,
+          "load_duration_seconds": 0.0115,
+          "prompt_eval_duration_seconds": 0.036,
+          "eval_duration_seconds": 43.2748,
+          "prompt_eval_count": 132,
+          "eval_count": 2556,
+          "error": null,
+          "wall_seconds": 43.3693
+        }
+      ],
+      "status": "Ready for human review",
+      "issues": [],
+      "error": null,
+      "completed": true,
+      "checks": {
+        "claim_amount": true,
+        "claim_currency": true,
+        "claim_date": true,
+        "claim_category": true,
+        "receipt_type": true,
+        "receipt_merchant": true,
+        "receipt_date": true,
+        "receipt_currency": true,
+        "receipt_total": true,
+        "ready_for_human_review": true,
+        "draft_saved": true
+      }
+    },
+    {
+      "case": "receipt_001",
+      "repeat": 2,
+      "wall_seconds": 76.8693,
+      "preprocess_seconds": 0.3571,
+      "ollama_calls": [
+        {
+          "stage": "claim_extraction",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 1.7919,
+          "load_duration_seconds": 0.0243,
+          "prompt_eval_duration_seconds": 0.0474,
+          "eval_duration_seconds": 1.4505,
+          "prompt_eval_count": 466,
+          "eval_count": 82,
+          "error": null,
+          "wall_seconds": 1.7963
+        },
+        {
+          "stage": "receipt_extraction",
+          "model": "qwen3-vl:2b-instruct",
+          "total_duration_seconds": 2.966,
+          "load_duration_seconds": 0.0437,
+          "prompt_eval_duration_seconds": 0.0336,
+          "eval_duration_seconds": 2.5256,
+          "prompt_eval_count": 1759,
+          "eval_count": 238,
+          "error": null,
+          "wall_seconds": 2.9988
+        },
+        {
+          "stage": "followup_generation",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 71.6573,
+          "load_duration_seconds": 0.0118,
+          "prompt_eval_duration_seconds": 0.0368,
+          "eval_duration_seconds": 71.5636,
+          "prompt_eval_count": 132,
+          "eval_count": 4072,
+          "error": null,
+          "wall_seconds": 71.66
+        }
+      ],
+      "status": "Ready for human review",
+      "issues": [],
+      "error": null,
+      "completed": true,
+      "checks": {
+        "claim_amount": true,
+        "claim_currency": true,
+        "claim_date": true,
+        "claim_category": true,
+        "receipt_type": true,
+        "receipt_merchant": true,
+        "receipt_date": true,
+        "receipt_currency": true,
+        "receipt_total": true,
+        "ready_for_human_review": true,
+        "draft_saved": true
+      }
+    },
+    {
+      "case": "receipt_002",
+      "repeat": 2,
+      "wall_seconds": 31.3508,
+      "preprocess_seconds": 0.1395,
+      "ollama_calls": [
+        {
+          "stage": "claim_extraction",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 1.7646,
+          "load_duration_seconds": 0.0098,
+          "prompt_eval_duration_seconds": 0.0499,
+          "eval_duration_seconds": 1.5287,
+          "prompt_eval_count": 468,
+          "eval_count": 87,
+          "error": null,
+          "wall_seconds": 1.7668
+        },
+        {
+          "stage": "receipt_extraction",
+          "model": "qwen3-vl:2b-instruct",
+          "total_duration_seconds": 3.1217,
+          "load_duration_seconds": 0.0432,
+          "prompt_eval_duration_seconds": 0.0449,
+          "eval_duration_seconds": 2.7483,
+          "prompt_eval_count": 1759,
+          "eval_count": 269,
+          "error": null,
+          "wall_seconds": 3.1404
+        },
+        {
+          "stage": "followup_generation",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 26.2717,
+          "load_duration_seconds": 0.0128,
+          "prompt_eval_duration_seconds": 0.0368,
+          "eval_duration_seconds": 26.1735,
+          "prompt_eval_count": 132,
+          "eval_count": 1588,
+          "error": null,
+          "wall_seconds": 26.2736
+        }
+      ],
+      "status": "Ready for human review",
+      "issues": [],
+      "error": null,
+      "completed": true,
+      "checks": {
+        "claim_amount": true,
+        "claim_currency": true,
+        "claim_date": true,
+        "claim_category": true,
+        "receipt_type": true,
+        "receipt_merchant": true,
+        "receipt_date": true,
+        "receipt_currency": true,
+        "receipt_total": true,
+        "ready_for_human_review": true,
+        "draft_saved": true
+      }
+    },
+    {
+      "case": "receipt_003",
+      "repeat": 2,
+      "wall_seconds": 52.5352,
+      "preprocess_seconds": 0.0666,
+      "ollama_calls": [
+        {
+          "stage": "claim_extraction",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 1.6933,
+          "load_duration_seconds": 0.0284,
+          "prompt_eval_duration_seconds": 0.0467,
+          "eval_duration_seconds": 1.4349,
+          "prompt_eval_count": 466,
+          "eval_count": 82,
+          "error": null,
+          "wall_seconds": 1.6959
+        },
+        {
+          "stage": "receipt_extraction",
+          "model": "qwen3-vl:2b-instruct",
+          "total_duration_seconds": 2.8215,
+          "load_duration_seconds": 0.0115,
+          "prompt_eval_duration_seconds": 0.0479,
+          "eval_duration_seconds": 2.4877,
+          "prompt_eval_count": 1747,
+          "eval_count": 236,
+          "error": null,
+          "wall_seconds": 2.8342
+        },
+        {
+          "stage": "followup_generation",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 47.9128,
+          "load_duration_seconds": 0.0113,
+          "prompt_eval_duration_seconds": 0.0378,
+          "eval_duration_seconds": 47.8159,
+          "prompt_eval_count": 132,
+          "eval_count": 2813,
+          "error": null,
+          "wall_seconds": 47.9148
+        }
+      ],
+      "status": "Ready for human review",
+      "issues": [],
+      "error": null,
+      "completed": true,
+      "checks": {
+        "claim_amount": true,
+        "claim_currency": true,
+        "claim_date": true,
+        "claim_category": true,
+        "receipt_type": true,
+        "receipt_merchant": true,
+        "receipt_date": true,
+        "receipt_currency": true,
+        "receipt_total": true,
+        "ready_for_human_review": true,
+        "draft_saved": true
+      }
+    },
+    {
+      "case": "receipt_004",
+      "repeat": 2,
+      "wall_seconds": 74.3209,
+      "preprocess_seconds": 0.1119,
+      "ollama_calls": [
+        {
+          "stage": "claim_extraction",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 1.6864,
+          "load_duration_seconds": 0.0095,
+          "prompt_eval_duration_seconds": 0.048,
+          "eval_duration_seconds": 1.3498,
+          "prompt_eval_count": 466,
+          "eval_count": 82,
+          "error": null,
+          "wall_seconds": 1.6883
+        },
+        {
+          "stage": "receipt_extraction",
+          "model": "qwen3-vl:2b-instruct",
+          "total_duration_seconds": 2.2517,
+          "load_duration_seconds": 0.0441,
+          "prompt_eval_duration_seconds": 0.0339,
+          "eval_duration_seconds": 1.8564,
+          "prompt_eval_count": 1757,
+          "eval_count": 171,
+          "error": null,
+          "wall_seconds": 2.2684
+        },
+        {
+          "stage": "followup_generation",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 70.2195,
+          "load_duration_seconds": 0.0114,
+          "prompt_eval_duration_seconds": 0.0374,
+          "eval_duration_seconds": 70.1234,
+          "prompt_eval_count": 132,
+          "eval_count": 4002,
+          "error": null,
+          "wall_seconds": 70.2296
+        }
+      ],
+      "status": "Ready for human review",
+      "issues": [],
+      "error": null,
+      "completed": true,
+      "checks": {
+        "claim_amount": true,
+        "claim_currency": true,
+        "claim_date": true,
+        "claim_category": true,
+        "receipt_type": true,
+        "receipt_merchant": true,
+        "receipt_date": true,
+        "receipt_currency": true,
+        "receipt_total": true,
+        "ready_for_human_review": true,
+        "draft_saved": true
+      }
+    },
+    {
+      "case": "receipt_005",
+      "repeat": 2,
+      "wall_seconds": 62.2838,
+      "preprocess_seconds": 0.3609,
+      "ollama_calls": [
+        {
+          "stage": "claim_extraction",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 1.7402,
+          "load_duration_seconds": 0.0233,
+          "prompt_eval_duration_seconds": 0.0517,
+          "eval_duration_seconds": 1.4701,
+          "prompt_eval_count": 466,
+          "eval_count": 84,
+          "error": null,
+          "wall_seconds": 1.7438
+        },
+        {
+          "stage": "receipt_extraction",
+          "model": "qwen3-vl:2b-instruct",
+          "total_duration_seconds": 2.5569,
+          "load_duration_seconds": 0.0637,
+          "prompt_eval_duration_seconds": 0.0353,
+          "eval_duration_seconds": 2.1362,
+          "prompt_eval_count": 1759,
+          "eval_count": 205,
+          "error": null,
+          "wall_seconds": 2.5943
+        },
+        {
+          "stage": "followup_generation",
+          "model": "qwen3:4b",
+          "total_duration_seconds": 57.5306,
+          "load_duration_seconds": 0.013,
+          "prompt_eval_duration_seconds": 0.0389,
+          "eval_duration_seconds": 57.4338,
+          "prompt_eval_count": 133,
+          "eval_count": 3333,
+          "error": null,
+          "wall_seconds": 57.5344
+        }
+      ],
+      "status": "Ready for human review",
+      "issues": [],
+      "error": null,
+      "completed": true,
+      "checks": {
+        "claim_amount": true,
+        "claim_currency": true,
+        "claim_date": true,
+        "claim_category": true,
+        "receipt_type": true,
+        "receipt_merchant": true,
+        "receipt_date": true,
+        "receipt_currency": true,
+        "receipt_total": true,
+        "ready_for_human_review": true,
+        "draft_saved": true
+      }
+    }
+  ]
+}

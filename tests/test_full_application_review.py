@@ -89,8 +89,7 @@ def env(tmp_path,monkeypatch,seed):
             description=kwargs['messages'][-1]['content']
             content=json.dumps({'request_id':'forged-id','claimant_name':'Forged Name','amount':80. if '80 CAD' in description else 50.,'currency':'CAD','expense_date':state['claim_date_text'],'submission_date':'2000-01-01','category':'supplies','purpose':'Markers for workshop','receipt_type':'itemized'})
         else:
-            if state['mode']=='followup_failure': raise ConnectionError('mock follow-up outage')
-            content='Please review the claim.'
+            raise AssertionError('Unexpected AI follow-up call')
         return SimpleNamespace(message=SimpleNamespace(content=content))
     monkeypatch.setattr(ollama,'chat',fake_chat)
     return SimpleNamespace(c=c,d=d,users=users,state=state,db=newdb)
@@ -189,7 +188,7 @@ def test_valid_submission_receipt_and_trusted_fields(env):
     doc=repo.get_claim_documents(claim['id'],env.c)[0]
     assert doc['extracted_data']['total']==50.
     assert (api.BASE_DIR/doc['file_path']).read_bytes()==png()
-    assert env.state['calls']==['qwen3:4b','qwen3-vl:2b-instruct','qwen3:4b']
+    assert env.state['calls']==['qwen3:4b','qwen3-vl:2b-instruct']
     assert 'Automated checks passed' in c.get(f'/clubs/{env.c}/member').text
 
 def test_second_member_and_claim_privacy(env):
@@ -220,6 +219,9 @@ def test_mismatch_rejection_and_finality(env):
     member=signin(); assert submit(member,env,'80 CAD for markers').status_code==303
     claim=claims(env)[0]; rev=repo.get_claim_reviews(claim['id'])[0]['review_result']['review']
     assert rev['status']=='Needs human judgment' and rev['issues'][0]['rule_id']=='R06'
+    assert env.state['calls']==['qwen3:4b','qwen3-vl:2b-instruct']
+    draft=repo.get_claim_reviews(claim['id'])[0]['draft_followup']
+    assert 'Dear Member One,' in draft and rev['issues'][0]['message'] in draft
     admin=signin('admin@example.test'); page=admin.get(f'/clubs/{env.c}/admin')
     assert 'Expense amount mismatch' in page.text
     assert decision(admin,env,claim['id'],'rejected').status_code==303
@@ -258,33 +260,37 @@ def test_claim_csrf(env):
     assert submit(signin(),env,csrf='bad').status_code==403
     assert not claims(env)
 
-@pytest.mark.parametrize('mode',['text_failure','bad_json','receipt_failure','followup_failure','both_failure'])
+@pytest.mark.parametrize('mode',['text_failure','bad_json','receipt_failure','both_failure'])
 def test_ai_failure_modes(env,mode):
     env.state['mode']=mode
-    member=signin(); assert submit(member,env).status_code==303
-    claim=claims(env)[0]; review=repo.get_claim_reviews(claim['id'])[0]
+    member=signin()
+    assert submit(member,env).status_code==303
+    claim=claims(env)[0]
+    review=repo.get_claim_reviews(claim['id'])[0]
+    result=review['review_result']['review']
     assert repo.get_claim_documents(claim['id'],env.c)
+    assert claim['status']=='pending_review'
     if mode in ('text_failure','bad_json','both_failure'):
-        assert review['review_result']['review']['error_type']
-        assert claim['status']=='pending_review'
-        assert review['draft_followup'] is None
-        assert 'qwen3-vl:2b-instruct' in env.state['calls']
+        assert result['error_type']
         if mode != 'both_failure':
-            assert repo.get_claim_documents(claim['id'], env.c)[0]['extracted_data']['total'] == 50.
-    elif mode=='receipt_failure':
-        assert review['review_result']['review']['receipt_error_type']
-        assert claim['status']=='pending_review'
-        assert review['draft_followup'] is None
-    else:
-        assert claim['status']=='pending_review' and review['draft_followup'] is None
-    assert signin('admin@example.test').get(f'/clubs/{env.c}/admin').status_code==200
+            assert repo.get_claim_documents(claim['id'],env.c)[0]['extracted_data']['total']==50.
+    if mode in ('receipt_failure','both_failure'):
+        assert result['receipt_error_type']
+    assert env.state['calls']==['qwen3:4b','qwen3-vl:2b-instruct']
+    assert 'Dear Member One,' in review['draft_followup']
+    assert all(issue['message'] in review['draft_followup'] for issue in result['issues'])
+    assert 'No payment decision has been made.' in review['draft_followup']
+    page=signin('admin@example.test').get(f'/clubs/{env.c}/admin')
+    assert page.status_code==200
+    assert 'Automated follow-up draft' in page.text
+
 
 def test_replayed_submission_should_not_create_duplicate(env):
     member=signin(); t,key=form_tokens(member,env)
     assert submit(member,env,csrf=t,key=key).status_code==303
     assert submit(member,env,csrf=t,key=key).status_code==303
     assert len(claims(env))==1
-    assert len(env.state['calls']) == 3
+    assert len(env.state['calls']) == 2
     # A new form is a new intentional submission, even for identical content.
     assert submit(member,env).status_code==303
     assert len(claims(env))==2

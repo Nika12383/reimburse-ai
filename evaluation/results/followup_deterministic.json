@@ -1,0 +1,212 @@
+{
+  "summary": {
+    "runs": 10,
+    "completed": 10,
+    "all_quality_checks_passed": 10,
+    "quality_checks_correct": 40,
+    "quality_checks_total": 40,
+    "mean_seconds": 7.63e-06,
+    "median_seconds": 7.35e-06,
+    "mean_milliseconds": 0.00763,
+    "generation_method": "deterministic_template",
+    "model_calls": 0
+  },
+  "cases": [
+    {
+      "case": "missing_receipt",
+      "repeat": 1,
+      "seconds": 7.8e-06,
+      "checks": {
+        "draft_created": true,
+        "claimant_name_preserved": true,
+        "all_findings_preserved": true,
+        "not_a_payment_decision": true
+      },
+      "issues": [
+        {
+          "rule_id": "R02",
+          "message": "An itemized receipt is required."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- An itemized receipt is required.\n\nPlease provide any requested information or documents. The treasurer will review your claim.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "amount_mismatch",
+      "repeat": 1,
+      "seconds": 1.13e-05,
+      "checks": {
+        "draft_created": true,
+        "claimant_name_preserved": true,
+        "all_findings_preserved": true,
+        "not_a_payment_decision": true
+      },
+      "issues": [
+        {
+          "rule_id": "R06",
+          "message": "Expense amount mismatch: claim states 87.40, document states 62.15."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Expense amount mismatch: claim states 87.40, document states 62.15.\n\nThe treasurer will review the findings and supporting documents. No payment decision has been made.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "date_mismatch",
+      "repeat": 1,
+      "seconds": 6.9e-06,
+      "checks": {
+        "draft_created": true,
+        "claimant_name_preserved": true,
+        "all_findings_preserved": true,
+        "not_a_payment_decision": true
+      },
+      "issues": [
+        {
+          "rule_id": "R06",
+          "message": "Expense date mismatch: claim states 2026-12-06, document states 2026-12-05."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Expense date mismatch: claim states 2026-12-06, document states 2026-12-05.\n\nThe treasurer will review the findings and supporting documents. No payment decision has been made.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "late_submission",
+      "repeat": 1,
+      "seconds": 4.8e-06,
+      "checks": {
+        "draft_created": true,
+        "claimant_name_preserved": true,
+        "all_findings_preserved": true,
+        "not_a_payment_decision": true
+      },
+      "issues": [
+        {
+          "rule_id": "R05",
+          "message": "Request was submitted after 30 days."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Request was submitted after 30 days.\n\nThe treasurer will review the findings and supporting documents. No payment decision has been made.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "multiple_issues",
+      "repeat": 1,
+      "seconds": 5.1e-06,
+      "checks": {
+        "draft_created": true,
+        "claimant_name_preserved": true,
+        "all_findings_preserved": true,
+        "not_a_payment_decision": true
+      },
+      "issues": [
+        {
+          "rule_id": "R01",
+          "message": "Expense amount must be provided in CAD."
+        },
+        {
+          "rule_id": "R05",
+          "message": "Request was submitted after 30 days."
+        },
+        {
+          "rule_id": "R06",
+          "message": "Expense amount mismatch: claim states 87.40, document states 62.15."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Expense amount must be provided in CAD.\n- Request was submitted after 30 days.\n- Expense amount mismatch: claim states 87.40, document states 62.15.\n\nThe treasurer will review the findings and supporting documents. No payment decision has been made.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "missing_receipt",
+      "repeat": 2,
+      "seconds": 4.7e-06,
+      "checks": {
+        "draft_created": true,
+        "claimant_name_preserved": true,
+        "all_findings_preserved": true,
+        "not_a_payment_decision": true
+      },
+      "issues": [
+        {
+          "rule_id": "R02",
+          "message": "An itemized receipt is required."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- An itemized receipt is required.\n\nPlease provide any requested information or documents. The treasurer will review your claim.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "amount_mismatch",
+      "repeat": 2,
+      "seconds": 9.3e-06,
+      "checks": {
+        "draft_created": true,
+        "claimant_name_preserved": true,
+        "all_findings_preserved": true,
+        "not_a_payment_decision": true
+      },
+      "issues": [
+        {
+          "rule_id": "R06",
+          "message": "Expense amount mismatch: claim states 87.40, document states 62.15."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Expense amount mismatch: claim states 87.40, document states 62.15.\n\nThe treasurer will review the findings and supporting documents. No payment decision has been made.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "date_mismatch",
+      "repeat": 2,
+      "seconds": 9.4e-06,
+      "checks": {
+        "draft_created": true,
+        "claimant_name_preserved": true,
+        "all_findings_preserved": true,
+        "not_a_payment_decision": true
+      },
+      "issues": [
+        {
+          "rule_id": "R06",
+          "message": "Expense date mismatch: claim states 2026-12-06, document states 2026-12-05."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Expense date mismatch: claim states 2026-12-06, document states 2026-12-05.\n\nThe treasurer will review the findings and supporting documents. No payment decision has been made.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "late_submission",
+      "repeat": 2,
+      "seconds": 5.7e-06,
+      "checks": {
+        "draft_created": true,
+        "claimant_name_preserved": true,
+        "all_findings_preserved": true,
+        "not_a_payment_decision": true
+      },
+      "issues": [
+        {
+          "rule_id": "R05",
+          "message": "Request was submitted after 30 days."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Request was submitted after 30 days.\n\nThe treasurer will review the findings and supporting documents. No payment decision has been made.\n\nSincerely,\nThe Student Club Treasurer"
+    },
+    {
+      "case": "multiple_issues",
+      "repeat": 2,
+      "seconds": 1.13e-05,
+      "checks": {
+        "draft_created": true,
+        "claimant_name_preserved": true,
+        "all_findings_preserved": true,
+        "not_a_payment_decision": true
+      },
+      "issues": [
+        {
+          "rule_id": "R01",
+          "message": "Expense amount must be provided in CAD."
+        },
+        {
+          "rule_id": "R05",
+          "message": "Request was submitted after 30 days."
+        },
+        {
+          "rule_id": "R06",
+          "message": "Expense amount mismatch: claim states 87.40, document states 62.15."
+        }
+      ],
+      "draft": "Subject: Reimbursement Claim Status Update\n\nDear Alex Smith,\n\nYour reimbursement claim requires further review. The automated checks identified the following findings:\n\n- Expense amount must be provided in CAD.\n- Request was submitted after 30 days.\n- Expense amount mismatch: claim states 87.40, document states 62.15.\n\nThe treasurer will review the findings and supporting documents. No payment decision has been made.\n\nSincerely,\nThe Student Club Treasurer"
+    }
+  ]
+}

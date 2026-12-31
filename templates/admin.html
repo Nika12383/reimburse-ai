@@ -514,13 +514,13 @@
     {% endif %}
 
 
-    <!-- AI-generated follow-up -->
+    <!-- Automated follow-up -->
 
     {% if claim.draft_followup %}
 
     <details>
 
-        <summary>AI-generated follow-up draft</summary>
+        <summary>Automated follow-up draft</summary>
 
         {% set draft = claim.draft_followup
             | replace("[Claimant]", claim.member_name)

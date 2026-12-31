@@ -252,16 +252,7 @@ if __name__ == "__main__":
     print("\nReview result:")
     print(result)
 
-    if "error_type" not in result:
-        try:
-            draft = generate_followup(result)
+    draft = generate_followup(result)
 
-            print("\nDraft follow-up:")
-            print(draft)
-
-        except (
-            ollama.ResponseError,
-            ConnectionError,
-            httpx.RequestError
-        ):
-            print("\nUnable to generate a draft follow-up.")
+    print("\nDraft follow-up:")
+    print(draft)
