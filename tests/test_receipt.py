@@ -1,4 +1,4 @@
-from receipt_candidate import ReceiptEvidence, convert_evidence, parse_date, parse_money, possible_receipt_dates
+from receipt import ReceiptEvidence, convert_evidence, parse_date, parse_money, possible_receipt_dates
 from schemas import ReceiptData
 import pytest
 
@@ -109,3 +109,15 @@ def test_multiple_bank_transactions_do_not_supply_date_candidates():
         date_order="AUTO", include_date_evidence=True
     )
     assert result["date_text"] is None and result["date_candidates"] == []
+
+
+def test_conflicting_equal_priority_totals_abstain():
+    raw = evidence(total={"label": "Total", "value": "10.00"},
+                   total_candidates=[{"label": "Total", "value": "11.00"}])
+    assert convert_evidence(raw)["total"] is None
+
+
+def test_final_amount_has_priority_over_intermediate_total():
+    raw = evidence(total={"label": "Total", "value": "10.01"},
+                   total_candidates=[{"label": "Rounded Total", "value": "10.00"}])
+    assert convert_evidence(raw)["total"] == 10.0

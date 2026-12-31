@@ -6,7 +6,7 @@ from schemas import ReimbursementRequest
 from rules import review_request_with_receipt
 from pydantic import ValidationError
 from followup import generate_followup
-from receipt_candidate import extract_receipt, parse_date, possible_receipt_dates
+from receipt import extract_receipt, parse_date, possible_receipt_dates
 
 
 class RawReimbursementRequest(ReimbursementRequest):

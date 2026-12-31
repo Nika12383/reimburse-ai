@@ -2,12 +2,11 @@
 import argparse
 from datetime import datetime, timezone
 import hashlib
-import importlib
 import json
 from pathlib import Path
 from statistics import mean, median
 from time import perf_counter
-from benchmark import equal_field, ratio
+from benchmark import EXTRACTORS, equal_field, ratio, select_extractor
 
 ROOT = Path(__file__).resolve().parent
 FIELDS = ("merchant", "date", "total")
@@ -60,9 +59,9 @@ def evaluate(cases, extract, dataset_dir):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--extractor", choices=("receipt","receipt_candidate"), default="receipt")
+    parser.add_argument("--extractor", choices=tuple(EXTRACTORS), default="current")
     parser.add_argument("--limit", type=int)
-    parser.add_argument("--output", type=Path, default=ROOT/"results"/"sroie_baseline.json")
+    parser.add_argument("--output", type=Path, default=ROOT/"results"/"sroie_latest.json")
     args = parser.parse_args()
     dataset_dir = ROOT / "sroie"
     manifest = json.loads((dataset_dir/"ground_truth.json").read_text(encoding="utf-8"))
@@ -73,12 +72,12 @@ def main():
         cases = cases[:args.limit]
 
     from schemas import ReceiptData
-    fn = importlib.import_module(args.extractor).extract_receipt
+    mode, fn = select_extractor(args.extractor)
     def extract(path):
         return ReceiptData.model_validate(fn(path)).model_dump()
 
     result = evaluate(cases, extract, dataset_dir)
-    result.update({"extractor": args.extractor, "source": manifest["source"],
+    result.update({"extractor": mode, "source": manifest["source"],
                    "source_revision": manifest["source_revision"], "seed": manifest["seed"],
                    "manifest_sha256": hashlib.sha256((dataset_dir/"ground_truth.json").read_bytes()).hexdigest(),
                    "run_at_utc": datetime.now(timezone.utc).isoformat()})

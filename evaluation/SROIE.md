@@ -1,4 +1,4 @@
-# SROIE and evidence-first candidate
+# SROIE receipt evaluation
 
 Source: ICDAR 2019 Scanned Receipts OCR and Information Extraction (Huang et al.),
 as repackaged and extended by jsdnrs.
@@ -15,24 +15,23 @@ Canada and contains real scans; it is not a fully representative Canadian test.
 The dataset may contain sensitive information. Keep real images and individual
 predictions out of the public repository; share only aggregate summaries.
 
-From project root, with the existing virtual environment active:
+From the project root in Windows CMD with the virtual environment active,
+run the preparation script once if the local dataset is missing. Use a
+separate CMD session for the benchmark settings and close it afterwards.
 
     python evaluation/prepare_sroie.py
-    python evaluation/benchmark_real.py --output evaluation/results/sroie_baseline.json
-    python -m pytest -q tests/test_receipt_candidate.py
-    python evaluation/benchmark.py --extractor receipt_candidate --label candidate --output evaluation/results/synthetic_candidate.json
-    python evaluation/benchmark_real.py --extractor receipt_candidate --output evaluation/results/sroie_candidate.json
+    python -m pytest -q tests/test_receipt.py
+    set "REIMBURSE_DATE_ORDER=DMY"
+    set "REIMBURSE_PREPROCESS=1"
+    python evaluation/benchmark_real.py --extractor baseline --output evaluation/results/sroie_baseline_rerun.json
+    python evaluation/benchmark_real.py --extractor current --output evaluation/results/sroie_current_rerun.json
 
-The existing receipt.py is unchanged. The experiment uses the same Ollama
-model but changes the prompt, intermediate schema and deterministic conversion.
-A monetary value must have an allowed printed-label claim from the model.
-The converter rejects ambiguous numeric date formats, bare dollar signs,
-unrecognized amount labels, and purchased items on bank statements/card slips.
-It does not calculate missing fields. The stricter allowed-label lists and date
-normalizer can reject valid but unusual receipts, so compare coverage and
-accuracy as well as wrong non-null answers.
+The current extractor uses printed evidence, deterministic normalization
+and optional preprocessing. The DMY setting is specific to this evaluation.
+The application passes AUTO explicitly for receipts. The baseline has its
+own prompt and does not use these normalization settings.
 
-The AI can still misread pixels, fabricate the evidence labels themselves, or
-misclassify a document. This is not independent OCR verification and cannot
-guarantee no hallucinations. Human inspection remains necessary. Do not deploy
-the candidate until the real and synthetic comparisons are reviewed.
+See [README.md](README.md) for legacy CLI aliases. Earlier runs informed
+development, so report this sample as a development benchmark. Compare
+coverage, incorrect non-null predictions and accuracy together. The model
+can still misread labels, dates or values. Human verification is required.

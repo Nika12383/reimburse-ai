@@ -102,7 +102,7 @@ def main():
         "--output",
         type=Path,
         default=(
-            ROOT / "evaluation/results/pipeline_baseline.json"
+            ROOT / "evaluation/results/pipeline_latest.json"
         )
     )
 
@@ -115,7 +115,7 @@ def main():
     import database
     import repository as repo
     import claim_service
-    import receipt_candidate
+    import receipt as receipt_module
 
     # Load synthetic benchmark data.
 
@@ -147,7 +147,7 @@ def main():
     original_chat = ollama.chat
 
     original_preprocess = (
-        receipt_candidate.preprocess_receipt
+        receipt_module.preprocess_receipt
     )
 
     calls = []
@@ -273,7 +273,7 @@ def main():
             ),
 
             patch.object(
-                receipt_candidate,
+                receipt_module,
                 "preprocess_receipt",
                 timed_preprocess
             )

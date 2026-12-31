@@ -1,12 +1,10 @@
-"""Experimental evidence-first receipt extractor. Same public output as receipt.py."""
-from datetime import date, datetime
+"""Structured receipt evidence, printed label rules and field normalization."""
 from decimal import Decimal
 import re
 import math
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
-from schemas import ReceiptData
+from pydantic import BaseModel, ConfigDict, Field
 
 MODEL = "qwen3-vl:2b-instruct"
 DOCUMENT_TYPE = Literal["itemized_receipt", "card_slip", "bank_statement", "invoice", "other"]
@@ -36,6 +34,7 @@ class ReceiptEvidence(BaseModel):
     tax: MoneyEvidence | None
     total: MoneyEvidence | None
     items: list[ItemEvidence]
+    total_candidates: list[MoneyEvidence] = Field(default_factory=list)
 
 
 PROMPT = """
@@ -76,6 +75,23 @@ Example: a visible "SUBTOTAL 30.00" and nothing below it gives
 subtotal={"label":"SUBTOTAL","value":"30.00"}, tax=null, total=null.
 A visible "TOTAL CAD 41.81" gives total={"label":"TOTAL","value":"CAD 41.81"}.
 If any amount is unreadable or uncertain, return null.
+
+Additional instructions:
+- Copy the transaction date, not the time or receipt/reference number.
+  Keep the printed order, separators, month names and year.
+- Quantity belongs only in quantity_text; description must not repeat it.
+  Do not remove numbers that are genuinely part of product names.
+- For total_candidates, copy ALL visible plausible final-total labels and
+  their printed amounts, including total, grand total, net or nett total,
+  rounded total, amount payable and amount due.
+- Preserve differences between amounts before rounding and final payable
+  amounts. Never calculate missing totals, and never invent labels.
+- Exclude subtotal, tax, rounding adjustment, discounts, change and cash
+  received from total_candidates.
+- If no final-total label and amount are visible, total=null and
+  total_candidates=[].
+- For a bank statement with multiple transactions, leave individual
+  merchant, date, total and total_candidates empty (null or []).
 """
 
 
@@ -136,37 +152,6 @@ def labeled_amount(evidence, labels):
     return parse_money(evidence.value)
 
 
-def parse_date(text):
-    if not text:
-        return None
-    s = text.strip()
-    # Accept explicit year-first numeric formats.
-    m = re.fullmatch(r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})", s)
-    if m:
-        try:
-            return date(*map(int, m.groups())).isoformat()
-        except ValueError:
-            return None
-    m = re.fullmatch(r"(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})", s)
-    if m:
-        a,b,y = map(int,m.groups())
-        # Do not guess the order when both month/day interpretations differ.
-        if a <= 12 and b <= 12 and a != b:
-            return None
-        try:
-            d,mo = (a,b) if a > 12 or a == b else (b,a)
-            return date(y,mo,d).isoformat()
-        except ValueError:
-            return None
-    for fmt in ("%d %b %Y", "%d %B %Y", "%b %d %Y", "%B %d %Y",
-                "%d-%b-%Y", "%d/%b/%Y", "%b %d, %Y", "%B %d, %Y"):
-        try:
-            return datetime.strptime(s,fmt).date().isoformat()
-        except ValueError:
-            pass
-    return None
-
-
 def parse_quantity(text):
     if not text or not re.fullmatch(r"\d+(?:\.\d+)?", text.strip()):
         return None
@@ -174,15 +159,14 @@ def parse_quantity(text):
     return n if math.isfinite(n) and n > 0 else None
 
 
-def convert_evidence(evidence):
+def normalize_fields(evidence: ReceiptEvidence):
+    """Read non-date fields. The extractor handles date order and total selection."""
     kind = evidence.document_type
     merchant = clean(evidence.merchant_text)
-    expense_date = parse_date(evidence.date_text)
     currency = CURRENCIES.get((evidence.currency_text or "").strip().upper())
 
     subtotal = labeled_amount(evidence.subtotal, SUBTOTAL_LABELS)
     tax = labeled_amount(evidence.tax, TAX_LABELS)
-    total = labeled_amount(evidence.total, TOTAL_LABELS)
     items = []
 
     if kind in ("itemized_receipt", "invoice"):
@@ -198,30 +182,16 @@ def convert_evidence(evidence):
                 continue
             items.append({"description":name, "quantity":parse_quantity(line.quantity_text),
                           "amount":parse_money(line.amount_text)})
-    elif kind == "card_slip":
-        total = labeled_amount(evidence.total, CARD_LABELS)
     elif kind == "bank_statement":
         subtotal = tax = None
-        if evidence.transaction_count == 1:
-            total = labeled_amount(evidence.total, BANK_LABELS)
-        else:
-            merchant = expense_date = total = None
+        if evidence.transaction_count != 1:
+            merchant = None
 
-    return ReceiptData.model_validate(dict(document_type=kind, merchant=merchant,
-        date=expense_date, currency=currency, subtotal=subtotal, tax=tax, total=total,
-        items=items)).model_dump()
-
-
-def extract_receipt(image_path):
-    import ollama
-    response = ollama.chat(
-        model=MODEL,
-        messages=[
-            {"role":"system","content":PROMPT},
-            {"role":"user","content":"Copy only visible, unambiguous evidence.",
-             "images":[str(image_path)]}
-        ],
-        format=ReceiptEvidence.model_json_schema(),
-        options={"temperature":0}
-    )
-    return convert_evidence(ReceiptEvidence.model_validate_json(response.message.content))
+    return {
+        "document_type": kind,
+        "merchant": merchant,
+        "currency": currency,
+        "subtotal": subtotal,
+        "tax": tax,
+        "items": items,
+    }

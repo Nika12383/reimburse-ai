@@ -21,9 +21,21 @@ conversion is applied. The tax and total are printed, not inferred.
 From the project root with the virtual environment and Ollama running:
 
     python evaluation/benchmark.py --limit 2 --label smoke --output evaluation/results/smoke.json
-    python evaluation/benchmark.py --label baseline --output evaluation/results/baseline.json
+    python evaluation/benchmark.py --extractor baseline --output evaluation/results/synthetic_baseline_rerun.json
+    python evaluation/benchmark.py --extractor current --output evaluation/results/synthetic_current_rerun.json
 
-The runner calls the existing receipt.extract_receipt function sequentially and
+Use `current` for the application extractor in `receipt.py` (default), or
+`baseline` for the original extractor in `receipt_baseline.py`. Both receipt
+benchmarks accept historical CLI aliases. In old reports and commands,
+`receipt` means the baseline and `receipt_candidate` means the improved
+extractor at the time of the run. Use the original commit to reproduce a
+specific historical version. The old JSON reports are preserved.
+
+Default outputs are `synthetic_latest.json`, `sroie_latest.json` (plus its
+summary), and `pipeline_latest.json`. Use a unique `--output` to keep a run.
+See [SROIE.md](SROIE.md) for date conventions and privacy.
+
+The runner calls the selected extractor sequentially and
 does not modify the AI, the database, or any uploaded receipts. Failed
 extractions count as incorrect. Field scores distinguish expected non-null
 values from expected nulls; unsupported-field rate counts non-null predictions

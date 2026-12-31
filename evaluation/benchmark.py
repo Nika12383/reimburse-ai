@@ -1,6 +1,5 @@
 """Evaluate the existing receipt extractor without changing its model or prompt."""
 import argparse
-import importlib
 from collections import Counter
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -140,12 +139,32 @@ def run_benchmark(cases, extract):
     }
 
 
+# Historical commands used the old module names. Keep those runs reproducible.
+EXTRACTORS = {
+    "current": "current",
+    "baseline": "baseline",
+    "receipt_candidate": "current",
+    "receipt": "baseline",
+}
+
+
+def select_extractor(name):
+    mode = EXTRACTORS[name]
+    if name != mode:
+        print(f"Legacy extractor name {name!r} selects {mode!r}. Use --extractor {mode}.")
+    if mode == "baseline":
+        from receipt_baseline import extract_receipt
+    else:
+        from receipt import extract_receipt
+    return mode, extract_receipt
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, help="Only evaluate the first N documents (smoke test)")
-    parser.add_argument("--output", type=Path, default=EVALUATION_DIR/"results"/"baseline.json")
-    parser.add_argument("--label", default="baseline", help="Name for this benchmark run")
-    parser.add_argument("--extractor", choices=("receipt", "receipt_candidate"), default="receipt")
+    parser.add_argument("--output", type=Path, default=EVALUATION_DIR/"results"/"synthetic_latest.json")
+    parser.add_argument("--label", default=None, help="Name for this benchmark run")
+    parser.add_argument("--extractor", choices=tuple(EXTRACTORS), default="current")
     args = parser.parse_args()
     manifest = json.loads((EVALUATION_DIR/"ground_truth.json").read_text(encoding="utf-8"))
     cases = manifest["cases"]
@@ -154,8 +173,7 @@ def main():
             parser.error(f"--limit must be between 1 and {len(cases)}")
         cases = cases[:args.limit]
 
-    # Existing production extraction function. No changes to the AI pipeline.
-    extract_receipt = importlib.import_module(args.extractor).extract_receipt
+    mode, extract_receipt = select_extractor(args.extractor)
     from schemas import ReceiptData
     for case in cases:
         ReceiptData.model_validate(case["expected"])
@@ -167,12 +185,12 @@ def main():
         return ReceiptData.model_validate(extract_receipt(path)).model_dump()
 
     result = run_benchmark(cases, extractor)
-    result["label"] = args.label
-    result["extractor"] = args.extractor
+    result["label"] = args.label or mode
+    result["extractor"] = mode
     result["dataset_version"] = manifest["dataset_version"]
     result["run_at_utc"] = datetime.now(timezone.utc).isoformat()
     result["notes"] = (
-        f"Sequential calls to {args.extractor}.extract_receipt; wall-clock time includes "
+        f"Sequential calls to {extract_receipt.__module__}.extract_receipt; wall-clock time includes "
         "model loading when applicable. First call is not necessarily a cold start. "
         "Accuracy uses case/whitespace-normalized exact text, monetary tolerance <0.005, "
         "and exact unordered line-item matches. Failed calls count as incorrect."
