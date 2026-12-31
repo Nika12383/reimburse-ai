@@ -1,0 +1,6 @@
+# Include the main application dependencies
+-r requirements.txt
+
+# Optional OCR comparison experiments
+paddleocr==3.8.0
+paddlepaddle==3.2.2
