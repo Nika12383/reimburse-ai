@@ -8,3 +8,5 @@ data/sroie_*.png
 evaluation/sroie/
 evaluation/results/sroie*.json
 !evaluation/results/sroie*_summary.json
+/reimburse.db*
+/receipt_candidate_v2.py 
