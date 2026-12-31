@@ -4,6 +4,8 @@
 
 Reimburse AI extracts structured information from natural-language expense claims and receipt images, cross-validates financial documents against organizational policies, identifies discrepancies, and generates personalized follow-up messages while preserving human oversight.
 
+**[Watch the 64-second demo](docs/Reimburse-AI-Walkthrough.mp4)** · Follow a $10 discrepancy from submission to human review. Jump to **0:36** for the two engineering improvements, **0:40** for the timing breakdown or **0:52** for the date parsing fix.
+
 [Overview](#overview) · [Architecture](#system-architecture) · [Engineering Decisions](#engineering-decisions) · [Performance](#performance-optimization) · [Evaluation](#receipt-extraction-evaluation) · [Installation](#installation) · [Demo](#running-the-demo)
 
 ---
@@ -46,6 +48,12 @@ documents containing 145 annotated fields. Processing performance was
 measured separately using controlled synthetic reimbursement scenarios.
 
 Detailed methodology, benchmark results and limitations are documented below.
+
+### How it works
+
+![The member submits a claim. Qwen3 reads the description and Qwen3-VL reads the receipt. Python checks the evidence and prepares a draft for the treasurer, who makes the decision.](docs/claim-flow.png)
+
+[Explore the architecture](#system-architecture) · [Why use a vision model for receipts?](#1-evaluating-ocr-and-vision-language-models)
 
 ---
 
@@ -166,6 +174,9 @@ another inconsistency. The application does not independently establish fraud.
 
 ## System Architecture
 
+<details>
+<summary>View the full application flow, including authentication, storage and review</summary>
+
 ```mermaid
 flowchart TD
     A[Member Portal] --> B[FastAPI Application]
@@ -202,6 +213,8 @@ flowchart TD
     S --> T[Approval or Rejection]
     T --> E
 ```
+
+</details>
 
 ### Processing Pipeline
 
@@ -250,35 +263,16 @@ external AI API.
 
 ### 1. Evaluating OCR and Vision-Language Models
 
-Two approaches were explored for extracting structured information
-from financial documents.
+On a pizza receipt, PaddleOCR read the text correctly but returned item names and prices on separate lines. The text model then had to pair each item with its price. Qwen3-VL could use the layout of the original image to make those associations directly.
 
-| Approach | Processing pipeline |
-|---|---|
-| OCR-based | Receipt image → PaddleOCR → Text LLM → Structured output |
-| Vision-based | Receipt image → Vision-language model → Structured evidence |
+Both pipelines produced the expected structured fields in one local trial on the same synthetic receipt.
 
-The OCR-based approach introduced an additional processing stage and
-required the language model to reconstruct relationships between
-separately extracted text elements.
+| Receipt extraction pipeline | Elapsed time |
+|---|---:|
+| PaddleOCR → text model | 33.32 s |
+| Qwen3-VL → structured evidence | 2.20 s |
 
-The vision-based approach allowed the model to interpret spatial
-relationships, transaction labels and associated monetary values
-directly from the image.
-
-An initial controlled experiment produced the following results:
-
-| Pipeline | Processing time | Expected structured output |
-|---|---:|---|
-| PaddleOCR + Text LLM | 33.32 s | Correct |
-| Vision-language model | 2.20 s | Correct |
-
-The vision-based pipeline completed this example approximately
-15.1 times faster, motivating its selection for further development.
-
-This preliminary experiment involved a single synthetic receipt.
-Additional documents and repeated trials would be required to establish
-general performance differences between the two approaches.
+I chose Qwen3-VL because it preserved the visual context and removed a processing stage. The timing difference was encouraging, but one example cannot establish a general speed or accuracy advantage. The later 50-receipt evaluation measured the vision pipeline's extraction quality. It did not compare both approaches.
 
 The original comparison implementation is preserved in
 [experiments/compare_receipts.py](experiments/compare_receipts.py).
@@ -335,45 +329,45 @@ normalization rules independently testable.
 
 ### 3. Handling Ambiguous Transaction Dates
 
-Date extraction was one of the largest sources of error during initial
-evaluation.
+The baseline got just **4 of 47 transaction dates right (8.51%)**. Looking at individual errors revealed a clue. In each example below, the model preserved every digit in order but put the separators in the wrong places.
 
-The baseline model frequently attempted to transform printed dates
-directly into YYYY-MM-DD format, producing malformed or incorrectly
-ordered values.
-
-For example:
-
-| Printed date | Incorrect baseline output | Expected output |
+| Printed date | Baseline prediction | Expected ISO date |
 |---|---|---|
 | 27/01/2018 | 2701-20-18 | 2018-01-27 |
 | 15/03/2018 | 1503-20-18 | 2018-03-15 |
 | 11/02/2017 | 1102-20-17 | 2017-02-11 |
 
-The improved implementation extracts the original printed date text
-before applying deterministic calendar validation and normalization.
+#### Separating recognition from interpretation
 
-The application also distinguishes between unambiguous and ambiguous
-numeric date formats.
+The vision model now transcribes the printed date. Python validates the calendar date, resolves the date order when there is enough evidence and converts the result to `YYYY-MM-DD`. This made it possible to test the parsing logic independently while keeping the same 2B-parameter vision model.
 
-For example, the receipt date `05/04/2026` can represent:
+A second issue surfaced after normalization. The parser returned **25 correct dates and no wrong dates**, but left **22 blank**. Image preprocessing still left 22 blank. A clearer image alone cannot tell us whether `05/04/2026` means April 5 or May 4.
 
-- April 5, 2026
-- May 4, 2026
+#### Measuring the fix
 
-Both valid interpretations are preserved when the document does not
-establish the date convention.
+Each run used the same 50 SROIE development receipts, 47 of which had labeled dates. Accuracy counts blank answers as misses.
 
-If a claimed expense date matches one possible interpretation, the
-system identifies the dates as compatible while preserving the ambiguity
-for human verification.
+| Configuration | Correct | Wrong | Blank | Accuracy |
+|---|---:|---:|---:|---:|
+| [Baseline](evaluation/results/sroie_baseline_summary.json) | 4 | 43 | 0 | 8.51% |
+| [Evidence extraction](evaluation/results/sroie_candidate_summary.json) | 20 | 0 | 27 | 42.55% |
+| [Improved normalization](evaluation/results/sroie_normalization_v2_summary.json) | 25 | 0 | 22 | 53.19% |
+| [Image preprocessing](evaluation/results/sroie_preprocessing_v2_summary.json) | 24 | 1 | 22 | 51.06% |
+| [Day-first parsing and normalization](evaluation/results/sroie_date_fix_summary.json) | 46 | 1 | 0 | **97.87%** |
 
-This approach avoids automatically treating every ambiguous date as
-a contradiction or independently verified match.
+Using the dataset's day-first convention helped recover 22 correct answers compared with the preprocessing run, with one incorrect answer in each run. Across all changes, date accuracy improved by **89.36 percentage points**. These results describe the sample used during development. Performance on unseen receipts may differ.
 
-On the SROIE development benchmark, applying the dataset-specific
-day-first convention and improved normalization increased transaction
-date accuracy from **8.51% to 97.87%**.
+#### Handling dates in the application
+
+The SROIE experiment used `DMY`. The application defaults to `AUTO` because members can submit receipts from different regions.
+
+| `REIMBURSE_DATE_ORDER` | Behaviour |
+|---|---|
+| `AUTO` | Preserve both valid interpretations when the order is unclear |
+| `DMY` | Interpret numeric dates as day first |
+| `MDY` | Interpret numeric dates as month first |
+
+If a member claims May 4 and the receipt reads `05/04/2026`, the dates are compatible under one interpretation. The treasurer can still see the ambiguity. The claim alone cannot establish which date the merchant intended.
 
 ### 4. Deterministic Financial Policy Engine
 
