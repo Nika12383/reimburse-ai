@@ -1,0 +1,4 @@
+# Real receipt files and per-document results remain local by default.
+sroie/
+results/sroie*.json
+!results/sroie*_summary.json

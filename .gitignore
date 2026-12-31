@@ -4,3 +4,7 @@ __pycache__/
 .env
 data/reimburse.db*
 uploads/
+data/sroie_*.png
+evaluation/sroie/
+evaluation/results/sroie*.json
+!evaluation/results/sroie*_summary.json

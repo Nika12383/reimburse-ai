@@ -333,9 +333,21 @@
 
                     <p>
                         <strong>Date:</strong>
-                        {{ receipt.get("date")
-                           or "Not available" }}
+                        {% if receipt.get("date") %}
+                            {{ receipt.get("date") }}
+                        {% elif receipt.get("date_candidates") %}
+                            Ambiguous — {{ receipt.get("date_candidates") | join(" or ") }}
+                        {% else %}
+                            Not available
+                        {% endif %}
                     </p>
+
+                    {% if receipt.get("date_text") %}
+                    <p>
+                        <strong>Extracted date text:</strong>
+                        {{ receipt.get("date_text") }}
+                    </p>
+                    {% endif %}
 
                     <p>
                         <strong>Subtotal:</strong>

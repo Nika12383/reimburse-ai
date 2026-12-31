@@ -63,19 +63,31 @@ def env(tmp_path,monkeypatch,seed):
     monkeypatch.setattr(api,'BASE_DIR',tmp_path)
     monkeypatch.setattr(claim_service,'BASE_DIR',tmp_path)
     monkeypatch.setattr(claim_service,'UPLOAD_DIR',tmp_path/'uploads')
-    state={'calls':[], 'mode':'ok'}
+    state={'calls':[], 'mode':'ok', 'vision_paths':[], 'claim_date_text':DATE, 'receipt_date_text':DATE}
     def fake_chat(**kwargs):
         state['calls'].append(kwargs['model'])
         if kwargs['model']=='qwen3-vl:2b-instruct':
             if state['mode'] in ('receipt_failure', 'both_failure'): raise ConnectionError('mock vision outage')
             path=kwargs['messages'][-1]['images'][0]
             assert Path(path).is_file()
-            content=json.dumps({'document_type':'itemized_receipt','merchant':'MOCK STORE','date':DATE,'currency':'CAD','subtotal':50.,'tax':0.,'total':50.,'items':[{'description':'Markers','quantity':1.,'amount':50.}]})
+            state['vision_paths'].append(Path(path))
+            content = json.dumps({
+                'document_type': 'itemized_receipt',
+                'merchant_text': 'MOCK STORE',
+                'date_text': state['receipt_date_text'],
+                'currency_text': 'CAD',
+                'transaction_count': None,
+                'subtotal': {'label': 'Subtotal', 'value': '50.00'},
+                'tax': {'label': 'Tax', 'value': '0.00'},
+                'total': {'label': 'Total', 'value': '50.00'},
+                'total_candidates': [{'label': 'Total', 'value': '50.00'}],
+                'items': [{'description': 'Markers', 'quantity_text': '1', 'amount_text': '50.00'}]
+            })
         elif 'format' in kwargs:
             if state['mode'] in ('text_failure', 'both_failure'): raise ConnectionError('mock outage')
             if state['mode']=='bad_json': return SimpleNamespace(message=SimpleNamespace(content='invalid JSON'))
             description=kwargs['messages'][-1]['content']
-            content=json.dumps({'request_id':'forged-id','claimant_name':'Forged Name','amount':80. if '80 CAD' in description else 50.,'currency':'CAD','expense_date':DATE,'submission_date':'2000-01-01','category':'supplies','purpose':'Markers for workshop','receipt_type':'itemized'})
+            content=json.dumps({'request_id':'forged-id','claimant_name':'Forged Name','amount':80. if '80 CAD' in description else 50.,'currency':'CAD','expense_date':state['claim_date_text'],'submission_date':'2000-01-01','category':'supplies','purpose':'Markers for workshop','receipt_type':'itemized'})
         else:
             if state['mode']=='followup_failure': raise ConnectionError('mock follow-up outage')
             content='Please review the claim.'
@@ -110,6 +122,8 @@ def submit(client,env,description='50 CAD for markers',receipt=True,csrf=None,ke
         actual_csrf, actual_key = form_tokens(client, env)
         if csrf is None: csrf = actual_csrf
         if key is None: key = actual_key
+    if description.strip() and len(description) <= 2900 and env.state['claim_date_text']:
+        description += " on " + env.state['claim_date_text']
     data={'description':description,'csrf_token':csrf,'submission_key':key}
     files={'receipt':('receipt.png',png(),'image/png')} if receipt else None
     return client.post(f'/clubs/{env.c}/claims',data=data,files=files,follow_redirects=False)
@@ -374,3 +388,68 @@ def test_submission_key_migration_preserves_existing_claim(env):
         env.users['member@example.test'], env.c, 'new claim', secrets.token_urlsafe(32)
     )
     assert created and new_id != claim_id
+
+
+def test_production_settings_override_benchmark_environment(env, monkeypatch):
+    monkeypatch.setenv("REIMBURSE_DATE_ORDER", "DMY")
+    monkeypatch.setenv("REIMBURSE_PREPROCESS", "0")
+    monkeypatch.setenv("REIMBURSE_VISION_MODEL", "benchmark-only-model")
+    env.state["receipt_date_text"] = "05/04/2026"
+    env.state["claim_date_text"] = "2026-05-06"
+    assert submit(signin(), env).status_code == 303
+    claim = claims(env)[0]
+    doc = repo.get_claim_documents(claim["id"], env.c)[0]
+    assert doc["extracted_data"]["date"] is None
+    assert claim["status"] == "pending_review"
+    result = repo.get_claim_reviews(claim["id"])[0]["review_result"]["review"]
+    assert result["status"] == "Needs human judgment"
+    assert any(issue["rule_id"] == "R06" and "Expense date mismatch" in issue["message"]
+               for issue in result["issues"])
+    original = api.BASE_DIR / doc["file_path"]
+    assert original.read_bytes() == png()
+    assert len(env.state["vision_paths"]) == 1
+    prepared = env.state["vision_paths"][0]
+    assert prepared != original and not prepared.exists()
+
+
+@pytest.mark.parametrize("claim_text, receipt_text, expected", [
+    ("05-04-2026", "04/05/2026", "2026-05-04"),
+    ("04/05/2026", "05-04-2026", "2026-04-05"),
+    ("2026-05-04", "04/05/2026", "2026-05-04"),
+])
+def test_compatible_ambiguous_date_visible_to_treasurer(env, claim_text, receipt_text, expected):
+    env.state["claim_date_text"] = claim_text
+    env.state["receipt_date_text"] = receipt_text
+    member = signin()
+    assert submit(member, env).status_code == 303
+    claim = claims(env)[0]
+    review_data = repo.get_claim_reviews(claim["id"])[0]["review_result"]
+    assert review_data["extracted_request"]["expense_date"] == expected
+    doc = repo.get_claim_documents(claim["id"], env.c)[0]["extracted_data"]
+    assert doc["date"] is None
+    assert doc["date_text"] == receipt_text
+    assert doc["date_candidates"] == ["2026-04-05", "2026-05-04"]
+    issues = review_data["review"]["issues"]
+    assert any("Expense date is compatible" in issue["message"] for issue in issues)
+    assert not any("Expense date mismatch" in issue["message"] for issue in issues)
+    assert claim["status"] == "pending_review"
+    admin = signin("admin@example.test")
+    page = admin.get(f"/clubs/{env.c}/admin")
+    assert page.status_code == 200
+    assert "Expense date is compatible" in page.text and receipt_text in page.text
+    assert "Ambiguous" in page.text
+    assert decision(admin, env, claim["id"]).status_code == 303
+    assert repo.get_claim(claim["id"])["status"] == "approved"
+
+
+def test_claim_date_normalization_does_not_use_receipt_or_benchmark(env, monkeypatch):
+    from llm import normalize_claim_date
+    monkeypatch.setenv("REIMBURSE_DATE_ORDER", "DMY")
+    assert normalize_claim_date("05/04/2026", "Pizza on 05/04/2026") == "2026-05-04"
+    assert normalize_claim_date("05/04/2026", "Pizza on 05/04/2026 (DD/MM/YYYY)") == "2026-04-05"
+    assert normalize_claim_date("May 4, 2026", "Pizza on May 4, 2026") == "2026-05-04"
+    assert normalize_claim_date("20/12/2026", "Pizza on 20/12/2026") == "2026-12-20"
+    assert normalize_claim_date("05/04/2026", "Pizza on 2026-04-05") is None
+    assert normalize_claim_date("31/02/2026", "Pizza on 31/02/2026") is None
+    assert normalize_claim_date("05/04/26", "Pizza on 05/04/26") is None
+    assert normalize_claim_date("05/04/2026", "Pizza on 05/04/2026 (DMY and MDY)") is None

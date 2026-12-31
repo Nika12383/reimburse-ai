@@ -209,6 +209,26 @@ def review_request_with_receipt(request, receipt):
             if claim_value is None:
                 continue
 
+            # An ambiguous receipt date is evidence of either possible
+            # calendar date, not independent confirmation of one of them.
+            if claim_field == "expense_date" and receipt_value is None:
+                candidates = receipt.get("date_candidates") or []
+                if len(candidates) > 1:
+                    possible = ", ".join(candidates)
+                    if claim_value in candidates:
+                        message = (
+                            f"Expense date is compatible with the claim "
+                            f"({claim_value}), but the receipt date is ambiguous "
+                            f"({possible}). Confirm the correct date during human review."
+                        )
+                    else:
+                        message = (
+                            f"Expense date mismatch: claim states {claim_value}, "
+                            f"but the receipt could mean {possible}."
+                        )
+                    discrepancy_issues.append({"rule_id": "R06", "message": message})
+                    continue
+
             if receipt_value is None:
                 discrepancy_issues.append({
                     "rule_id": "R06",

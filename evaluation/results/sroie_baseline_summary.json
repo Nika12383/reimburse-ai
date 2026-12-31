@@ -1,0 +1,55 @@
+{
+  "documents": 50,
+  "failed_extractions": 0,
+  "fields": {
+    "merchant": {
+      "correct": 41,
+      "wrong_non_null": 9,
+      "abstained": 0,
+      "failed": 0,
+      "annotated": 50,
+      "accuracy": 0.82,
+      "coverage": 1.0,
+      "accuracy_when_answered": 0.82
+    },
+    "date": {
+      "correct": 4,
+      "wrong_non_null": 43,
+      "abstained": 0,
+      "failed": 0,
+      "annotated": 47,
+      "accuracy": 0.0851063829787234,
+      "coverage": 1.0,
+      "accuracy_when_answered": 0.0851063829787234
+    },
+    "total": {
+      "correct": 19,
+      "wrong_non_null": 29,
+      "abstained": 0,
+      "failed": 0,
+      "annotated": 48,
+      "accuracy": 0.3958333333333333,
+      "coverage": 1.0,
+      "accuracy_when_answered": 0.3958333333333333
+    }
+  },
+  "overall": {
+    "correct": 64,
+    "wrong_non_null": 81,
+    "abstained": 0,
+    "failed": 0,
+    "annotated": 145,
+    "accuracy": 0.4413793103448276,
+    "coverage": 1.0,
+    "accuracy_when_answered": 0.4413793103448276
+  },
+  "mean_successful_seconds": 4.640156,
+  "median_successful_seconds": 2.8531500000000003,
+  "first_attempt_seconds": 5.8947,
+  "extractor": "receipt",
+  "source": "https://huggingface.co/datasets/jsdnrs/ICDAR2019-SROIE",
+  "source_revision": "bffe40c26759f3376ec2b3ae9031dbba54cd587c",
+  "seed": 42,
+  "manifest_sha256": "dcf15fcaa16b65900189a08dc5470fa606e6ff267bf2278230f29ecba9baf838",
+  "run_at_utc": "2026-12-31T04:51:07.679639+00:00"
+}
