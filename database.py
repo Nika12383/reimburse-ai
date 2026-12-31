@@ -120,6 +120,22 @@ def init_db():
                 """
             )
 
+        # Migration: keep the original database and existing claims.
+        claim_columns = {
+            column["name"]
+            for column in connection.execute("PRAGMA table_info(claims)")
+        }
+
+        if "submission_key" not in claim_columns:
+            connection.execute(
+                "ALTER TABLE claims ADD COLUMN submission_key TEXT"
+            )
+
+        connection.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS unique_claim_submission
+            ON claims (user_id, club_id, submission_key)
+        """)
+
         connection.commit()
 
     finally:

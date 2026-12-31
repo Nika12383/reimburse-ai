@@ -98,6 +98,32 @@ def create_claim(user_id, club_id, description):
         return cursor.lastrowid
 
 
+def create_claim_once(user_id, club_id, description, submission_key):
+    """Return (claim_id, created). A replay cannot create another claim."""
+    with closing(get_connection()) as connection, connection:
+        cursor = connection.execute(
+            """
+            INSERT INTO claims (user_id, club_id, description, submission_key)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT (user_id, club_id, submission_key) DO NOTHING
+            """,
+            (user_id, club_id, description, submission_key)
+        )
+
+        if cursor.rowcount == 1:
+            return cursor.lastrowid, True
+
+        row = connection.execute(
+            """
+            SELECT id FROM claims
+            WHERE user_id = ? AND club_id = ? AND submission_key = ?
+            """,
+            (user_id, club_id, submission_key)
+        ).fetchone()
+
+        return row["id"], False
+
+
 def get_member_claims(user_id, club_id):
     with closing(get_connection()) as connection:
         rows = connection.execute(
@@ -143,13 +169,24 @@ def get_club_claims(club_id):
 
 # Automated review management
 
+
+def save_original_document(claim_id, file_path):
+    """Store the original evidence before calling AI."""
+    with closing(get_connection()) as connection, connection:
+        cursor = connection.execute(
+            "INSERT INTO documents (claim_id, file_path) VALUES (?, ?)",
+            (claim_id, file_path)
+        )
+        return cursor.lastrowid
+
 def save_claim_review(
     claim_id,
     request,
     receipt,
     result,
     draft,
-    image_path=None
+    image_path=None,
+    document_id=None
 ):
     status_mapping = {
         "Ready for human review": "pending_review",
@@ -180,7 +217,22 @@ def save_claim_review(
                 "Claim does not exist or has already been finalized."
             )
 
-        if image_path is not None:
+        if document_id is not None:
+            document_type = receipt.get("document_type") if receipt else None
+
+            updated = connection.execute(
+                """
+                UPDATE documents
+                SET document_type = ?, extracted_data = ?
+                WHERE id = ? AND claim_id = ?
+                """,
+                (document_type, json.dumps(receipt), document_id, claim_id)
+            )
+
+            if updated.rowcount != 1:
+                raise ValueError("Document does not belong to this claim.")
+
+        elif image_path is not None:
             document_type = (
                 receipt.get("document_type")
                 if receipt is not None else None
@@ -320,6 +372,13 @@ def set_claim_decision(
                       AND ? = 'rejected'
                   )
               )
+              AND (
+                  ? = 'rejected'
+                  OR EXISTS (
+                      SELECT 1 FROM documents
+                      WHERE documents.claim_id = claims.id
+                  )
+              )
               AND EXISTS (
                   SELECT 1
                   FROM memberships
@@ -333,6 +392,7 @@ def set_claim_decision(
                 claim_id,
                 club_id,
                 admin_id,
+                decision,
                 decision,
                 admin_id
             )

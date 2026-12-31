@@ -1,4 +1,5 @@
 import os
+import re
 import secrets
 
 from io import BytesIO
@@ -31,7 +32,7 @@ from auth import authenticate_user, get_user
 from repository import (
     get_user_clubs,
     get_club_membership,
-    create_claim,
+    create_claim_once,
     get_member_claims,
     get_claim_reviews,
     get_club_claims,
@@ -349,6 +350,7 @@ def member_portal(
         context={
             "club": club,
             "claims": claims,
+            "submission_key": secrets.token_urlsafe(32),
             "csrf_token": get_csrf_token(request)
         }
     )
@@ -366,6 +368,7 @@ def submit_claim(
     club_id: int,
     description: str = Form(...),
     csrf_token: str = Form(...),
+    submission_key: str = Form(...),
     receipt: UploadFile | None = File(None)
 ):
     user_id, _ = require_club_role(
@@ -378,6 +381,12 @@ def submit_claim(
         request,
         csrf_token
     )
+
+    if not re.fullmatch(r"[A-Za-z0-9_-]{43}", submission_key):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid submission identifier. Reload the member page."
+        )
 
     description = description.strip()
 
@@ -401,16 +410,16 @@ def submit_claim(
 
             Path(image_path).write_bytes(contents)
 
-        claim_id = create_claim(
+        claim_id, created = create_claim_once(
             user_id,
             club_id,
-            description
+            description,
+            submission_key
         )
 
-        process_claim(
-            claim_id,
-            image_path
-        )
+        # Only the first request with this form identifier runs the AI.
+        if created:
+            process_claim(claim_id, image_path)
 
     return RedirectResponse(
         f"/clubs/{club_id}/member",

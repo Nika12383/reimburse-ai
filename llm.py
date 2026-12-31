@@ -82,6 +82,13 @@ def extract_request(text):
 
 
 def review_text_details(text, image_path=None, trusted_fields=None):
+    request = None
+    receipt = None
+    text_error = None
+    receipt_error = None
+
+    # Run the two extraction stages independently. One failure does
+    # not prevent the other stage from recovering useful information.
     try:
         request = extract_request(text)
 
@@ -91,32 +98,12 @@ def review_text_details(text, image_path=None, trusted_fields=None):
         ConnectionError,
         httpx.RequestError
     ) as error:
-        result = {
-            "request_id": (
-                trusted_fields.get("request_id")
-                if trusted_fields else None
-            ),
-            "status": "Needs human judgment",
-            "issues": [
-                {
-                    "rule_id": None,
-                    "message": (
-                        "Unable to reliably extract request information."
-                    )
-                }
-            ],
-            "error_type": type(error).__name__
-        }
+        text_error = type(error).__name__
 
-        return None, None, result
-
-    # Override AI-extracted information with trusted database values.
-    if trusted_fields:
+    if request is not None and trusted_fields:
         for field in ("request_id", "claimant_name", "submission_date"):
             if field in trusted_fields:
                 request[field] = trusted_fields[field]
-
-    receipt = None
 
     if image_path:
         try:
@@ -130,21 +117,66 @@ def review_text_details(text, image_path=None, trusted_fields=None):
             OSError,
             ValueError
         ) as error:
-            result = review_request_with_receipt(request, None)
+            receipt_error = type(error).__name__
 
-            result["issues"].append({
-                "rule_id": "R06",
+    if text_error:
+        result = {
+            "request_id": (trusted_fields or {}).get("request_id"),
+            "status": "Needs human judgment",
+            "issues": [{
+                "rule_id": None,
                 "message": (
-                    "Unable to reliably process the uploaded document. "
-                    "Please provide a readable copy."
+                    "Unable to reliably extract request information. "
+                    "A treasurer must review the original claim."
                 )
+            }],
+            "error_type": text_error
+        }
+
+        # A failed AI call must not bypass the receipt requirement.
+        if not image_path or (
+            receipt is not None and (
+                receipt.get("document_type") != "itemized_receipt"
+                or not receipt.get("items")
+            )
+        ):
+            result["status"] = "Needs information or documents"
+            result["issues"].append({
+                "rule_id": "R02",
+                "message": "An itemized receipt is required."
             })
 
-            result["receipt_error_type"] = type(error).__name__
+    else:
+        result = review_request_with_receipt(request, receipt)
 
-            return request, None, result
+        if receipt_error:
+            # An uploaded but unverified document is not a missing file.
+            # Preserve other policy findings and let a human inspect it.
+            result["issues"] = [
+                issue for issue in result["issues"]
+                if issue["rule_id"] != "R02"
+            ]
 
-    result = review_request_with_receipt(request, receipt)
+            missing_fields = any(
+                issue["message"].startswith("Missing required field:")
+                for issue in result["issues"]
+            )
+
+            result["status"] = (
+                "Needs information or documents"
+                if missing_fields else "Needs human judgment"
+            )
+
+    if receipt_error:
+        result["issues"].append({
+            "rule_id": "R06",
+            "message": (
+                "Unable to reliably process the uploaded document. "
+                "A treasurer must inspect the original and verify "
+                "that it is an itemized receipt."
+            )
+        })
+        result["receipt_error_type"] = receipt_error
 
     return request, receipt, result
 

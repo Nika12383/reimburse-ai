@@ -13,6 +13,7 @@ from followup import generate_followup
 from repository import (
     create_claim,
     get_claim,
+    save_original_document,
     save_claim_review,
     get_claim_reviews
 )
@@ -81,51 +82,53 @@ def process_claim(claim_id, image_path=None):
     }
 
     stored_image = None
+    document_id = None
 
     if image_path:
         stored_image = store_document(image_path)
 
-    try:
-        request, receipt, result = review_text_details(
-            claim["description"],
-            str(stored_image) if stored_image else None,
-            trusted_fields=trusted_fields
-        )
-
-        draft = None
-
-        if "error_type" not in result:
-            try:
-                # Use the actual claimant's verified account name.
-                draft = generate_followup(
-                    result,
-                    claimant_name=user["name"]
-                )
-
-            except (
-                ollama.ResponseError,
-                ConnectionError,
-                httpx.RequestError
-            ):
-                pass
-
-        save_claim_review(
-            claim_id=claim_id,
-            request=request,
-            receipt=receipt,
-            result=result,
-            draft=draft,
-            image_path=(
+        try:
+            document_id = save_original_document(
+                claim_id,
                 stored_image.relative_to(BASE_DIR).as_posix()
-                if stored_image else None
             )
-        )
-
-    except Exception:
-        if stored_image:
+        except Exception:
+            # Only delete the copy if its database record could not be saved.
             stored_image.unlink(missing_ok=True)
+            raise
 
-        raise
+    # The original claim and receipt are now stored independently of AI.
+    request, receipt, result = review_text_details(
+        claim["description"],
+        str(stored_image) if stored_image else None,
+        trusted_fields=trusted_fields
+    )
+
+    draft = None
+
+    if "error_type" not in result and "receipt_error_type" not in result:
+        try:
+            draft = generate_followup(
+                result,
+                claimant_name=user["name"]
+            )
+
+        except (
+            ollama.ResponseError,
+            ConnectionError,
+            httpx.RequestError
+        ):
+            # Failure to draft a message must not discard a valid review.
+            pass
+
+    save_claim_review(
+        claim_id=claim_id,
+        request=request,
+        receipt=receipt,
+        result=result,
+        draft=draft,
+        document_id=document_id
+    )
 
     return result
 

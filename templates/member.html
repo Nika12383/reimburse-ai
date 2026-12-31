@@ -19,6 +19,10 @@
                name="csrf_token"
                value="{{ csrf_token }}">
 
+        <input type="hidden"
+               name="submission_key"
+               value="{{ submission_key }}">
+
         <label for="description">
             Expense description
         </label>
